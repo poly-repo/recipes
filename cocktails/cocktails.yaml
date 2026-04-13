@@ -85,3 +85,278 @@ history: |
   - Original Name: It was originally called the "Vodka Espresso" and later the "Pharmaceutical Stimulant" before settling on Espresso Martini.
   - The Froth: The iconic foam (crema) is achieved by the proteins in the coffee reacting with the aeration from a hard shake.
   - Modern Popularity: While it peaked in the 90s, it has seen a massive global resurgence in the 2020s, becoming a staple on modern cocktail menus.
+---
+cocktail: Barbados Surprise (Simple)
+image: assets/images/barbados_surprise_simple.jpg
+
+ingredients:
+  - name: Rum
+    amount: 2.0
+    unit: oz
+    abv: 40
+  - name: Blue Curaçao
+    amount: 0.5
+    unit: oz
+    abv: 25
+  - name: Orange Juice
+    amount: 3
+    unit: oz
+    abv: 0
+  - name: Grenadine
+    amount: 0.5
+    unit: oz
+    abv: 0
+
+process: build
+glass: highball
+garnish: orange slice or cherry
+
+steps:
+  - "Fill a highball glass with ice."
+  - "Add rum, blue curaçao, and orange juice."
+  - "Stir gently to combine."
+  - "Slowly pour grenadine down the side to create a layered 'sunrise' effect."
+  - "Garnish with an orange slice or cherry."
+
+notes: |
+  For a stronger drink, increase rum to 2.5 oz.
+  For a more dramatic gradient, do not stir after adding grenadine.
+
+history: |
+  This simplified version borrows from Caribbean rum drinks and the visual style of
+  a Tequila Sunrise. The “surprise” comes from the layered colors—blue curaçao,
+  orange juice, and grenadine creating a vibrant tropical gradient reminiscent of
+  a beach sunset (or sunrise).
+---
+cocktail: Paloma
+image: assets/images/paloma.jpg
+
+ingredients:
+  - name: Tequila Blanco
+    amount: 2
+    unit: oz
+    abv: 40
+  - name: Fresh Lime Juice
+    amount: 0.5
+    unit: oz
+  - name: Grapefruit Soda
+    amount: 4
+    unit: oz
+
+process: build
+glass: highball
+garnish: grapefruit wedge and salted rim
+
+steps:
+  - "Rim a highball glass with salt by rubbing a lime wedge along the edge and dipping it into coarse salt."
+  - "Add the tequila, lime juice, and a pinch of salt to the glass."
+  - "Fill the glass with ice and top with grapefruit soda."
+  - "Stir gently to combine without losing carbonation."
+  - "Garnish with a grapefruit wedge or wheel."
+
+notes: Traditionally made with Jarritos or Squirt soda. Can substitute with fresh grapefruit juice and soda water.
+
+history: |
+  The Paloma (Spanish for "Dove") is arguably Mexico’s most popular 
+  tequila drink, even surpassing the Margarita in local preference. 
+  While its exact origins are hazy, it is often attributed to Don 
+  Javier Delgado Corona, the legendary owner of La Capilla bar in 
+  Tequila, Mexico.
+
+  # Key Historical Points
+  - The Soda Influence: The drink rose to prominence alongside the 
+    availability of grapefruit sodas like Squirt (launched in 1938) 
+    and Jarritos (launched in 1950).
+  - Variations: In many Mexican regions, the drink is served simply 
+    as a mix of tequila and soda in a clay "cantarito" cup.
+  - Global Status: It has transitioned from a humble highball to a 
+    craft cocktail staple, frequently elevated with fresh juices 
+    and agave nectar.
+---
+cocktail: Mojito
+image: assets/images/mojito.jpg
+
+ingredients:
+  - name: White Rum
+    amount: 2
+    unit: oz
+    abv: 40
+  - name: Fresh Lime Juice
+    amount: 0.75
+    unit: oz
+  - name: Simple Syrup
+    amount: 0.5
+    unit: oz
+  - name: Fresh Mint Leaves
+    amount: 8
+    unit: leaves
+  - name: Club Soda
+    amount: 2
+    unit: oz
+
+process: muddle
+glass: highball
+garnish: mint sprig and lime wheel
+
+steps:
+  - "Lightly muddle the mint leaves with the simple syrup and lime juice in the bottom of a highball glass."
+  - "Add the white rum and fill the glass with cracked ice or ice cubes."
+  - "Top with club soda and stir gently to lift the mint leaves from the bottom."
+  - "Garnish with a generous sprig of fresh mint and a lime wheel."
+
+notes: Avoid over-muddling the mint; you want to release the oils, not shred the leaves into bitter bits.
+
+history: |
+  The Mojito is one of Cuba’s oldest and most famous cocktails. Its 
+  ancestor, "El Draque," was named after Sir Francis Drake and used 
+  aguardiente (a crude rum precursor). By the mid-1800s, with the 
+  rise of modern rum distillation and the Bacardi company, the drink 
+  evolved into the crisp, refreshing Mojito we know today.
+
+  # Key Historical Points
+  - The Hemingway Myth: While Ernest Hemingway is famously linked to 
+    the drink via a quote at La Bodeguita del Medio, many historians 
+    suggest this was a clever marketing ploy by the bar.
+  - Medicinal Roots: Early versions of the drink were used to treat 
+    scurvy and dysentery on ships in the Caribbean.
+  - Global Renaissance: The drink saw a massive surge in international 
+    popularity in the early 2000s, cemented by its appearance in 
+    pop culture and James Bond films.
+---
+cocktail: Negroni
+image: assets/images/negroni.jpg
+
+ingredients:
+  - name: Gin
+    amount: 1
+    unit: oz
+    abv: 40
+  - name: Campari
+    amount: 1
+    unit: oz
+    abv: 24
+  - name: Sweet Vermouth
+    amount: 1
+    unit: oz
+    abv: 16
+
+process: stir
+glass: rocks
+garnish: orange peel
+
+steps:
+  - "Add the gin, Campari, and sweet vermouth into a mixing glass filled with ice."
+  - "Stir gently for about 20-30 seconds until well-chilled."
+  - "Strain into a rocks glass over a large ice cube or fresh ice."
+  - "Express the oils of an orange peel over the glass and drop it in."
+
+notes: For a better balance, ensure your sweet vermouth is fresh and has been stored in the refrigerator.
+
+history: |
+  The Negroni is a definitive Italian aperitivo. Legend has it that 
+  it was born in 1919 at Caffè Casoni in Florence, Italy. Count 
+  Camilo Negroni asked his bartender, Fosco Scarselli, to stiffen 
+  his favorite cocktail, the Americano, by replacing the soda water 
+  with gin.
+
+  # Key Historical Points
+  - The Orange Twist: To differentiate the new drink from the 
+    Americano, the bartender used an orange garnish rather than the 
+    typical lemon.
+  - The "Equal Parts" Rule: The recipe is famous for its simple, 
+    unforgettable 1:1:1 ratio.
+  - Family Legacy: The Negroni family soon founded the Negroni 
+    Distillery in Treviso, producing a ready-made version of the 
+    drink called Antico Negroni 1919.
+---
+cocktail: Aperol Spritz
+image: assets/images/aperol_spritz.jpg
+
+ingredients:
+  - name: Prosecco
+    amount: 3
+    unit: oz
+    abv: 11
+  - name: Aperol
+    amount: 2
+    unit: oz
+    abv: 11
+  - name: Soda Water
+    amount: 1
+    unit: oz
+    abv: 0
+
+process: build
+glass: wine
+garnish: orange slice
+
+steps:
+  - "Fill a large wine glass with plenty of ice."
+  - "Add the Prosecco first, followed by the Aperol."
+  - "Add a splash of soda water."
+  - "Stir gently once or twice to combine without losing the bubbles."
+  - "Garnish with an orange slice and an olive, if desired."
+
+notes: Pouring the Prosecco before the Aperol helps the drink self-mix, preventing the liqueur from settling at the bottom.
+
+history: |
+  The Aperol Spritz is a classic Venetian aperitivo. While the 
+  tradition of adding a "spritz" of water to wine dates back to 
+  the 19th-century Austrian occupation of Northern Italy, the 
+  modern version took off after Aperol was created by the Barbieri 
+  brothers in 1919.
+
+  # Key Historical Points
+  - The 3-2-1 Ratio: The official IBA recipe and the brand's own 
+    marketing popularized the easy-to-remember ratio of 3 parts 
+    Prosecco, 2 parts Aperol, and 1 part soda.
+  - The Spritz Origin: Austrian soldiers found Italian wines too 
+    strong and would "spritzen" them with a dash of water to make 
+    them more palatable.
+  - Global Phenomenon: Once a regional specialty of the Veneto, the 
+    drink became a worldwide summer staple in the early 2000s 
+    following its acquisition by the Campari Group.
+---
+cocktail: Japanese Slipper
+image: assets/images/japanese_slipper.jpg
+
+ingredients:
+  - name: Midori Liqueur
+    amount: 1.5
+    unit: oz
+    abv: 20
+  - name: Cointreau
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Fresh Lemmon Juice
+    amount: 1.5
+    unit: oz
+
+process: shake
+glass: coupe
+garnish: maraschino cherry or honeydew melon slice
+
+steps:
+  - "Add the Midori, Cointreau, and fresh lime juice to a shaker filled with ice."
+  - "Shake vigorously until the outside of the shaker is very cold."
+  - "Fine-strain the mixture into a chilled coupe or martini glass."
+  - "Garnish with a maraschino cherry at the bottom or a slice of melon on the rim."
+
+notes: Ensure you use equal parts for the classic balanced flavor profile (1oz for everything is also fine). Lime can replace Lemmon.
+
+history: |
+  The Japanese Slipper was created in 1984 by Jean-Paul Bourguignon 
+  at Mietta's Restaurant in Melbourne, Australia. Despite its name, 
+  it is an Australian creation that highlights the bright green 
+  Japanese melon liqueur, Midori.
+
+  # Key Historical Points
+  - The Midori Connection: The drink was developed shortly after 
+    Midori’s international launch in the late 1970s, helping to 
+    popularize the liqueur in high-end cocktail bars.
+  - The Equal Parts Trio: Like the Negroni, its simplicity lies in 
+    its 1:1:1 ratio, making it an easy-to-remember modern classic.
+  - 80s Aesthetic: Its neon green color made it a visual icon of 
+    1980s cocktail culture, representing a move toward colorful, 
+    fruit-forward drinks.

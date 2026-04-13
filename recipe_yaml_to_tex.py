@@ -226,7 +226,21 @@ def _validate_against_schema(
 def _canonical_base_spirit_value(value: Any) -> str | None:
     if not _to_text(value):
         return None
-    return BASE_SPIRIT_MAP.get(_normalize_key(value))
+    normalized = _normalize_key(value)
+    direct_match = BASE_SPIRIT_MAP.get(normalized)
+    if direct_match:
+        return direct_match
+
+    best_position: int | None = None
+    best_canonical: str | None = None
+    for alias, canonical in BASE_SPIRIT_MAP.items():
+        match = re.search(rf"\b{re.escape(alias)}\b", normalized)
+        if not match:
+            continue
+        if best_position is None or match.start() < best_position:
+            best_position = match.start()
+            best_canonical = canonical
+    return best_canonical
 
 
 def _canonical_glass_value(value: Any) -> str | None:
@@ -750,7 +764,7 @@ def _render_cocktail_recipe(doc: dict[str, Any], *, category_slug: str) -> str:
                 "",
                 r"\vfill",
                 r"\begin{recipeinfo}",
-                f"    {_escape_latex(notes)}",
+                f"    {{\\footnotesize {_escape_latex(notes)}}}",
                 r"\end{recipeinfo}",
             ]
         )
