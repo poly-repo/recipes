@@ -487,18 +487,18 @@ def _history_markdown_lines(doc: dict[str, Any]) -> list[str]:
             heading_text = _escape_latex(heading_match.group(2).strip())
             if not heading_text:
                 continue
-            lines.append(r"\par\filbreak")
+            lines.append(r"\par\ifdim\pagetotal>0pt\medskip\fi\filbreak")
             if effective_level <= 3:
                 lines.append(
-                    rf"\noindent{{\color{{recipeRed}}\textbf{{\scriptsize {heading_text}}}}}\par"
+                    rf"\noindent{{\color{{recipeRed}}\textbf{{\scriptsize {heading_text}}}}}\par\vspace{{-2pt}}"
                 )
             elif effective_level == 4:
                 lines.append(
-                    rf"\noindent{{\color{{recipeRed}}\textbf{{\tiny {heading_text}}}}}\par"
+                    rf"\noindent{{\color{{recipeRed}}\textbf{{\tiny {heading_text}}}}}\par\vspace{{-2pt}}"
                 )
             else:
                 lines.append(
-                    rf"\noindent{{\color{{recipeRed}}\textit{{\tiny {heading_text}}}}}\par"
+                    rf"\noindent{{\color{{recipeRed}}\textit{{\tiny {heading_text}}}}}\par\vspace{{-2pt}}"
                 )
             continue
 
