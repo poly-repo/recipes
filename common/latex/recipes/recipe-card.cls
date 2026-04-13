@@ -201,23 +201,23 @@
 
 % Edge marker mapping.
 % Cocktail mode (top-to-bottom):
-%   1 Gin     -> #3AA17E
-%   2 Whiskey -> #B06A2B
-%   3 Rum     -> #7A4A2C
-%   4 Vodka   -> #5FA8D3
-%   5 Tequila -> #C9A227
+%   1 Gin     -> #4285F4
+%   2 Whiskey -> #EA4335
+%   3 Rum     -> #FBBC05
+%   4 Vodka   -> #34A853
+%   5 Tequila -> #A142F4
 % Food mode (top-to-bottom):
-%   1 Bakery  -> #D18F3C
-%   2 Primi   -> #4B9D7C
-%   3 Secondi -> #A1533B
-\definecolor{spiritGin}{HTML}{3AA17E}
-\definecolor{spiritWhiskey}{HTML}{B06A2B}
-\definecolor{spiritRum}{HTML}{7A4A2C}
-\definecolor{spiritVodka}{HTML}{5FA8D3}
-\definecolor{spiritTequila}{HTML}{C9A227}
-\definecolor{recipeTypeBakery}{HTML}{D18F3C}
-\definecolor{recipeTypePrimi}{HTML}{4B9D7C}
-\definecolor{recipeTypeSecondi}{HTML}{A1533B}
+%   1 Bakery  -> #00ACC1
+%   2 Primi   -> #FF7043
+%   3 Secondi -> #9C27B0
+\definecolor{spiritGin}{HTML}{4285F4}
+\definecolor{spiritWhiskey}{HTML}{EA4335}
+\definecolor{spiritRum}{HTML}{FBBC05}
+\definecolor{spiritVodka}{HTML}{34A853}
+\definecolor{spiritTequila}{HTML}{A142F4}
+\definecolor{recipeTypeBakery}{HTML}{00ACC1}
+\definecolor{recipeTypePrimi}{HTML}{FF7043}
+\definecolor{recipeTypeSecondi}{HTML}{9C27B0}
 \newlength{\spiritStripWidth}
 \newlength{\spiritStripInset}
 \newlength{\spiritSegmentHeight}
