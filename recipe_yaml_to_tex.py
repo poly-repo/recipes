@@ -710,6 +710,7 @@ def _render_back_side(doc: dict[str, Any], *, category_slug: str) -> list[str]:
         r"% --- BACK SIDE ---",
         r"\back",
         r"\drawBackMirrorRecipeBar",
+        rf"\placeBackPageQRCode[{BACK_PAGE_QR_HEIGHT}]{{{_escape_latex(url)}}}",
         r"\begin{center}",
         r"    \footnotesize\textsc{\color{recipeRed} History \& Provenance}",
         r"    \vspace{-3pt}",
@@ -720,10 +721,6 @@ def _render_back_side(doc: dict[str, Any], *, category_slug: str) -> list[str]:
         r"\scriptsize",
         r"\setlength{\columnsep}{9pt}",
         *history_lines,
-        r"\vspace{2pt}",
-        r"\begin{flushright}",
-        rf"\qrcode[height={BACK_PAGE_QR_HEIGHT}]{{{_escape_latex(url)}}}",
-        r"\end{flushright}",
         r"\end{multicols*}",
     ]
 

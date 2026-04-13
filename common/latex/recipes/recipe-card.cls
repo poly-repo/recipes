@@ -357,6 +357,15 @@
     }%
 }
 \newcommand{\drawBackMirrorSpiritBar}{\drawBackMirrorRecipeBar}
+\newcommand{\placeBackPageQRCode}[2][0.72in]{%
+    \AddToShipoutPictureFG*{%
+        \AtTextLowerLeft{%
+            \makebox[\textwidth][r]{%
+                \raisebox{1.5pt}[0pt][0pt]{\qrcode[height=#1]{#2}}%
+            }%
+        }%
+    }%
+}
 \AtBeginDocument{\recipeBarInitializeFromDocumentClass}
 
 \newcommand{\cocktailHistory}[1]{
