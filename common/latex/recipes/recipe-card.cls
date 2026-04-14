@@ -230,6 +230,19 @@
     \pgfusepath{stroke}%
 }
 
+\newcommand{\drawRecipePhysicalLargeBarCenterCutLine}{%
+    \recipePhysicalCutLineSetup
+    \pgfpathmoveto{\pgfpoint{-0.2in}{5.5in}}%
+    \pgfpathlineto{\pgfpoint{8.7in}{5.5in}}%
+    \pgfusepath{stroke}%
+    \pgfsetstrokecolor{black!85}%
+    \pgfsetlinewidth{0.45pt}%
+    \pgfsetdash{}{0pt}%
+    \pgfpathmoveto{\pgfpoint{1.25in}{5.5in}}%
+    \pgfpathlineto{\pgfpoint{7.25in}{5.5in}}%
+    \pgfusepath{stroke}%
+}
+
 \newcommand{\recipeSetLargePhysicalFoldColor}{%
     \ifnum\recipeLargeBarSlots=3
         \ifnum\recipeLargeBarIndex=0 \pgfsetfillcolor{recipeTypeBakery}\fi
@@ -277,8 +290,8 @@
 }
 
 \newcommand{\recipeDrawLargePhysicalFoldOutline}[1]{%
-    \pgfsetstrokecolor{black!25}%
-    \pgfsetlinewidth{0.2pt}%
+    \pgfsetstrokecolor{black!45}%
+    \pgfsetlinewidth{0.25pt}%
     \pgfsetdash{}{0pt}%
     \pgfpathrectangle{\pgfpoint{#1}{5.41in}}{\pgfpoint{3in}{0.18in}}%
     \pgfusepath{stroke}%
@@ -324,6 +337,7 @@
         \drawRecipePhysicalVerticalCutAt{1.25in}
         \drawRecipePhysicalVerticalCutAt{4.25in}
         \drawRecipePhysicalVerticalCutAt{7.25in}
+        \drawRecipePhysicalLargeBarCenterCutLine
     \else
         \drawRecipePhysicalHorizontalCutAt{0.1875in}
         \drawRecipePhysicalHorizontalCutAt{2.84375in}
