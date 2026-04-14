@@ -121,26 +121,26 @@
     \pgfpageslogicalpageoptions{1}{
         center=\pgfpoint{2.75in}{3.0in},
         rotation=90,
-        xscale=0.75,
-        yscale=0.8333333,
+        xscale=0.8333333,
+        yscale=0.75,
     }
     \pgfpageslogicalpageoptions{2}{
         center=\pgfpoint{2.75in}{8.0in},
         rotation=90,
-        xscale=0.75,
-        yscale=0.8333333,
+        xscale=0.8333333,
+        yscale=0.75,
     }
     \pgfpageslogicalpageoptions{3}{
         center=\pgfpoint{5.75in}{3.0in},
         rotation=90,
-        xscale=0.75,
-        yscale=0.8333333,
+        xscale=0.8333333,
+        yscale=0.75,
     }
     \pgfpageslogicalpageoptions{4}{
         center=\pgfpoint{5.75in}{8.0in},
         rotation=90,
-        xscale=0.75,
-        yscale=0.8333333,
+        xscale=0.8333333,
+        yscale=0.75,
     }
 }
 
@@ -159,6 +159,11 @@
 \patchcmd{\pgfpages@buildshipoutbox}
     {\pgftransformxscale{\csname pgfpages@p@\the\pgf@cpn @xscale\endcsname}{1}}
     {\pgftransformxscale{\csname pgfpages@p@\the\pgf@cpn @xscale\endcsname}}
+    {}
+    {}
+\patchcmd{\pgfpages@buildshipoutbox}
+    {\pgfsys@endpicture}
+    {\recipeDrawPhysicalSheetCutGuides\pgfsys@endpicture}
     {}
     {}
 \makeatother
@@ -205,32 +210,127 @@
     \thispagestyle{empty}%
 }
 
-\newcommand{\drawRecipeTopCutLine}{%
-    \AddToShipoutPictureFG*{%
-        \AtPageUpperLeft{%
-            \begin{tikzpicture}[overlay]
-                \draw[draw=black!50,line width=0.2pt,dash pattern=on 0.35pt off 1.7pt]
-                    (-0.75in,0) -- (12in,0);
-            \end{tikzpicture}%
-        }%
-    }%
+\newcommand{\recipePhysicalCutLineSetup}{%
+    \pgfsetstrokecolor{black!55}%
+    \pgfsetlinewidth{0.25pt}%
+    \pgfsetdash{{0.45pt}{1.8pt}}{0pt}%
 }
 
-\newcommand{\drawRecipeBottomCutLine}{%
-    \AddToShipoutPictureFG*{%
-        \AtPageUpperLeft{%
-            \begin{tikzpicture}[overlay]
-                \draw[draw=black!50,line width=0.2pt,dash pattern=on 0.35pt off 1.7pt]
-                    (-6.75in,-\paperheight) -- (6in,-\paperheight);
-            \end{tikzpicture}%
-        }%
-    }%
+\newcommand{\drawRecipePhysicalHorizontalCutAt}[1]{%
+    \recipePhysicalCutLineSetup
+    \pgfpathmoveto{\pgfpoint{-0.2in}{#1}}%
+    \pgfpathlineto{\pgfpoint{8.7in}{#1}}%
+    \pgfusepath{stroke}%
 }
 
-\newcommand{\drawRecipeTopCutLineIfNeeded}{%
-    \pgfmathtruncatemacro{\recipeCutLineRemainder}{mod(\value{recipeCardIndex},\recipeRowsPerSheet)}%
-    \ifnum\recipeCutLineRemainder=0
-        \drawRecipeTopCutLine
+\newcommand{\drawRecipePhysicalVerticalCutAt}[1]{%
+    \recipePhysicalCutLineSetup
+    \pgfpathmoveto{\pgfpoint{#1}{-0.2in}}%
+    \pgfpathlineto{\pgfpoint{#1}{11.2in}}%
+    \pgfusepath{stroke}%
+}
+
+\newcommand{\recipeSetLargePhysicalFoldColor}{%
+    \ifnum\recipeLargeBarSlots=3
+        \ifnum\recipeLargeBarIndex=0 \pgfsetfillcolor{recipeTypeBakery}\fi
+        \ifnum\recipeLargeBarIndex=1 \pgfsetfillcolor{recipeTypePrimi}\fi
+        \ifnum\recipeLargeBarIndex=2 \pgfsetfillcolor{recipeTypeSecondi}\fi
+    \else
+        \ifnum\recipeLargeBarIndex=0 \pgfsetfillcolor{spiritGin}\fi
+        \ifnum\recipeLargeBarIndex=1 \pgfsetfillcolor{spiritWhiskey}\fi
+        \ifnum\recipeLargeBarIndex=2 \pgfsetfillcolor{spiritRum}\fi
+        \ifnum\recipeLargeBarIndex=3 \pgfsetfillcolor{spiritVodka}\fi
+        \ifnum\recipeLargeBarIndex=4 \pgfsetfillcolor{spiritTequila}\fi
+    \fi
+}
+
+\newcommand{\recipeDrawLargePhysicalFoldFill}[1]{%
+    \recipeSetLargePhysicalFoldColor
+    \ifnum\recipeLargeBarSlots=3
+        \ifnum\recipeLargeBarIndex=0
+            \pgfpathrectangle{\pgfpoint{#1}{5.41in}}{\pgfpoint{1in}{0.18in}}%
+        \fi
+        \ifnum\recipeLargeBarIndex=1
+            \pgfpathrectangle{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1in}{0pt}}}{\pgfpoint{1in}{0.18in}}%
+        \fi
+        \ifnum\recipeLargeBarIndex=2
+            \pgfpathrectangle{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{2in}{0pt}}}{\pgfpoint{1in}{0.18in}}%
+        \fi
+    \else
+        \ifnum\recipeLargeBarIndex=0
+            \pgfpathrectangle{\pgfpoint{#1}{5.41in}}{\pgfpoint{0.6in}{0.18in}}%
+        \fi
+        \ifnum\recipeLargeBarIndex=1
+            \pgfpathrectangle{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{0.6in}{0pt}}}{\pgfpoint{0.6in}{0.18in}}%
+        \fi
+        \ifnum\recipeLargeBarIndex=2
+            \pgfpathrectangle{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1.2in}{0pt}}}{\pgfpoint{0.6in}{0.18in}}%
+        \fi
+        \ifnum\recipeLargeBarIndex=3
+            \pgfpathrectangle{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1.8in}{0pt}}}{\pgfpoint{0.6in}{0.18in}}%
+        \fi
+        \ifnum\recipeLargeBarIndex=4
+            \pgfpathrectangle{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{2.4in}{0pt}}}{\pgfpoint{0.6in}{0.18in}}%
+        \fi
+    \fi
+    \pgfusepath{fill}%
+}
+
+\newcommand{\recipeDrawLargePhysicalFoldOutline}[1]{%
+    \pgfsetstrokecolor{black!25}%
+    \pgfsetlinewidth{0.2pt}%
+    \pgfsetdash{}{0pt}%
+    \pgfpathrectangle{\pgfpoint{#1}{5.41in}}{\pgfpoint{3in}{0.18in}}%
+    \pgfusepath{stroke}%
+    \ifnum\recipeLargeBarSlots=3
+        \pgfpathmoveto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1in}{0pt}}}%
+        \pgfpathlineto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1in}{0.18in}}}%
+        \pgfpathmoveto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{2in}{0pt}}}%
+        \pgfpathlineto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{2in}{0.18in}}}%
+    \else
+        \pgfpathmoveto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{0.6in}{0pt}}}%
+        \pgfpathlineto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{0.6in}{0.18in}}}%
+        \pgfpathmoveto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1.2in}{0pt}}}%
+        \pgfpathlineto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1.2in}{0.18in}}}%
+        \pgfpathmoveto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1.8in}{0pt}}}%
+        \pgfpathlineto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{1.8in}{0.18in}}}%
+        \pgfpathmoveto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{2.4in}{0pt}}}%
+        \pgfpathlineto{\pgfpointadd{\pgfpoint{#1}{5.41in}}{\pgfpoint{2.4in}{0.18in}}}%
+    \fi
+    \pgfusepath{stroke}%
+}
+
+\newcommand{\recipeDrawLargePhysicalFoldBarForSheetSlot}[3]{%
+    \expandafter\ifx\csname recipeSheetBarMarkerIndex@#2@#3\endcsname\relax
+    \else
+        \recipeLargeBarSlots=\csname recipeSheetBarMarkerSlots@#2@#3\endcsname\relax
+        \recipeLargeBarIndex=\csname recipeSheetBarMarkerIndex@#2@#3\endcsname\relax
+        \recipeDrawLargePhysicalFoldFill{#1}%
+        \recipeDrawLargePhysicalFoldOutline{#1}%
+    \fi
+}
+
+\newcommand{\recipeDrawLargePhysicalFoldBarsForSheet}[1]{%
+    \recipeDrawLargePhysicalFoldBarForSheetSlot{1.25in}{#1}{1}%
+    \recipeDrawLargePhysicalFoldBarForSheetSlot{4.25in}{#1}{2}%
+}
+
+\newcommand{\recipeDrawPhysicalSheetCutGuides}{%
+    \ifrecipeCardLargeFormat
+        \global\advance\recipePhysicalSheetIndex by 1\relax
+        \recipeDrawLargePhysicalFoldBarsForSheet{\the\recipePhysicalSheetIndex}%
+        \drawRecipePhysicalHorizontalCutAt{0.5in}
+        \drawRecipePhysicalHorizontalCutAt{10.5in}
+        \drawRecipePhysicalVerticalCutAt{1.25in}
+        \drawRecipePhysicalVerticalCutAt{4.25in}
+        \drawRecipePhysicalVerticalCutAt{7.25in}
+    \else
+        \drawRecipePhysicalHorizontalCutAt{0.1875in}
+        \drawRecipePhysicalHorizontalCutAt{2.84375in}
+        \drawRecipePhysicalHorizontalCutAt{5.5in}
+        \drawRecipePhysicalHorizontalCutAt{8.15625in}
+        \drawRecipePhysicalHorizontalCutAt{10.8125in}
+        \drawRecipePhysicalVerticalCutAt{4.25in}
     \fi
 }
 
@@ -256,7 +356,6 @@
 \newcounter{recipeCardIndex}
 \NewDocumentEnvironment{recipe}{ O{} m }{%
     \ifnum\value{recipeCardIndex}>0\clearpage\fi
-    \drawRecipeTopCutLineIfNeeded
     \frontCardMargins
     \stepcounter{recipeCardIndex}%
     \pagestyle{empty}%
@@ -266,7 +365,6 @@
     \recipeTitleDivider
 }{%
     \par
-    \drawRecipeBottomCutLine
 }
 
 % Edge marker mapping.
@@ -291,12 +389,32 @@
 \newlength{\spiritStripWidth}
 \newlength{\spiritStripInset}
 \newlength{\spiritSegmentHeight}
+\newlength{\recipeQRCodeRightInset}
+\newlength{\recipeQRCodeBottomInset}
 \setlength{\spiritStripWidth}{0.12in}
 \setlength{\spiritStripInset}{0pt}
 \setlength{\spiritSegmentHeight}{\dimexpr\paperheight/5\relax}
 \newcommand{\recipeBarMode}{cocktail}
 \newcommand{\recipeSpiritSegmentIndex}{0}
 \newcommand{\recipeTypeSegmentIndex}{0}
+\newcount\recipeLargeBarIndex
+\newcount\recipeLargeBarSlots
+\newcount\recipeMarkerSheetIndex
+\newcount\recipeMarkerSlotIndex
+\newcount\recipePhysicalSheetIndex
+
+\newcommand{\recipeConfigureEdgeBarInset}{%
+    \setlength{\spiritStripInset}{0pt}%
+}
+
+\newcommand{\recipeConfigureQRCodeInsets}{%
+    \setlength{\recipeQRCodeRightInset}{0.32in}%
+    \ifrecipeCardLargeFormat
+        \setlength{\recipeQRCodeBottomInset}{0.85in}%
+    \else
+        \setlength{\recipeQRCodeBottomInset}{0.26in}%
+    \fi
+}
 
 \newcommand{\recipeBarUseCocktailDefaults}{%
     \gdef\recipeBarMode{cocktail}%
@@ -314,6 +432,21 @@
     \else
         \recipeBarUseCocktailDefaults
     \fi
+}
+
+\newcommand{\recipeRememberBarMarker}[2]{%
+    \expandafter\xdef\csname recipeBarMarkerSlots@\arabic{recipeCardIndex}\endcsname{#1}%
+    \expandafter\xdef\csname recipeBarMarkerIndex@\arabic{recipeCardIndex}\endcsname{#2}%
+    \recipeMarkerSheetIndex=\value{recipeCardIndex}%
+    \advance\recipeMarkerSheetIndex by 1\relax
+    \divide\recipeMarkerSheetIndex by 2\relax
+    \ifodd\value{recipeCardIndex}
+        \recipeMarkerSlotIndex=1\relax
+    \else
+        \recipeMarkerSlotIndex=2\relax
+    \fi
+    \expandafter\xdef\csname recipeSheetBarMarkerSlots@\the\recipeMarkerSheetIndex @\the\recipeMarkerSlotIndex\endcsname{#1}%
+    \expandafter\xdef\csname recipeSheetBarMarkerIndex@\the\recipeMarkerSheetIndex @\the\recipeMarkerSlotIndex\endcsname{#2}%
 }
 
 \newcommand{\recipeDrawEdgeBarAt}[1]{%
@@ -338,14 +471,17 @@
 }
 
 \newcommand{\drawFrontEdgeBar}{%
-    \AddToShipoutPictureFG*{%
-        \AtPageUpperLeft{%
-            \begin{tikzpicture}[overlay]
-                \pgfmathsetlengthmacro{\spiritX}{\paperwidth-\spiritStripInset-\spiritStripWidth}
-                \recipeDrawEdgeBarAt{\spiritX}
-            \end{tikzpicture}%
+    \ifrecipeCardLargeFormat
+    \else
+        \AddToShipoutPictureFG*{%
+            \AtPageUpperLeft{%
+                \begin{tikzpicture}[overlay]
+                    \pgfmathsetlengthmacro{\spiritX}{\paperwidth-\spiritStripInset-\spiritStripWidth}
+                    \recipeDrawEdgeBarAt{\spiritX}
+                \end{tikzpicture}%
+            }%
         }%
-    }%
+    \fi
 }
 
 \newcommand{\setBaseSpirit}[1]{%
@@ -389,6 +525,7 @@
     \ifx\recipeSpiritArg\recipeSpiritTequilaLower
         \gdef\recipeSpiritSegmentIndex{4}%
     \fi
+    \recipeRememberBarMarker{5}{\recipeSpiritSegmentIndex}%
     \drawFrontEdgeBar
 }
 
@@ -412,31 +549,41 @@
     \ifx\recipeTypeArg\recipeTypeSecondiLower
         \gdef\recipeTypeSegmentIndex{2}%
     \fi
+    \recipeRememberBarMarker{3}{\recipeTypeSegmentIndex}%
     \drawFrontEdgeBar
 }
 
 % Mirror the edge marker onto the left side of the back page.
 \newcommand{\drawBackMirrorRecipeBar}{
-    \AddToShipoutPictureFG*{%
-        \AtPageUpperLeft{%
-            \begin{tikzpicture}[overlay]
-                \pgfmathsetlengthmacro{\spiritXL}{\spiritStripInset}
-                \recipeDrawEdgeBarAt{\spiritXL}
-            \end{tikzpicture}%
+    \ifrecipeCardLargeFormat
+    \else
+        \AddToShipoutPictureFG*{%
+            \AtPageUpperLeft{%
+                \begin{tikzpicture}[overlay]
+                    \pgfmathsetlengthmacro{\spiritXL}{\spiritStripInset}
+                    \recipeDrawEdgeBarAt{\spiritXL}
+                \end{tikzpicture}%
+            }%
         }%
-    }%
+    \fi
 }
 \newcommand{\drawBackMirrorSpiritBar}{\drawBackMirrorRecipeBar}
 \newcommand{\placeBackPageQRCode}[2][0.72in]{%
     \AddToShipoutPictureFG*{%
-        \AtTextLowerLeft{%
-            \makebox[\textwidth][r]{%
-                \raisebox{1.5pt}[0pt][0pt]{\qrcode[height=#1]{#2}}%
-            }%
+        \AtPageLowerLeft{%
+            \put(%
+                \LenToUnit{\dimexpr\paperwidth-#1-\recipeQRCodeRightInset\relax},%
+                \LenToUnit{\recipeQRCodeBottomInset}%
+            ){\qrcode[height=#1]{#2}}%
         }%
     }%
 }
-\AtBeginDocument{\recipeBarInitializeFromDocumentClass}
+\AtBeginDocument{%
+    \global\recipePhysicalSheetIndex=0\relax
+    \recipeConfigureEdgeBarInset
+    \recipeConfigureQRCodeInsets
+    \recipeBarInitializeFromDocumentClass
+}
 
 \newcommand{\cocktailHistory}[1]{
     \clearpage
