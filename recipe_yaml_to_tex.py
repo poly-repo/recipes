@@ -808,7 +808,7 @@ def _render_document(
 ) -> str:
     blocks = [
         r"% arara: lualatex_git",
-        rf"\documentclass[4x6,{file_kind}]{{recipe-card}}",
+        rf"\documentclass[small,{file_kind}]{{recipe-card}}",
         "",
         r"\begin{document}",
         "",

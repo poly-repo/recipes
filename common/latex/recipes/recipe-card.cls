@@ -2,7 +2,7 @@
 \ProvidesClass{recipe-card}[2026/02/22 Recipe Card Class]
 
 % Handle Paper Sizes
-\DeclareOption{4x6}{\PassOptionsToPackage{paperwidth=6in, paperheight=4in}{geometry}}
+\DeclareOption{small}{\PassOptionsToPackage{paperwidth=6in, paperheight=4in}{geometry}}
 \DeclareOption{A6}{\PassOptionsToPackage{paperwidth=148mm, paperheight=105mm}{geometry}}
 \DeclareOption{halfletter}{\PassOptionsToPackage{paperwidth=8.5in, paperheight=5.5in}{geometry}}
 \newcommand{\recipeCardCategory}{cocktail}
@@ -10,7 +10,7 @@
 \newcommand{\recipeCardCategoryFood}{food}
 \DeclareOption{cocktail}{\renewcommand{\recipeCardCategory}{cocktail}}
 \DeclareOption{food}{\renewcommand{\recipeCardCategory}{food}}
-\ExecuteOptions{4x6,cocktail}
+\ExecuteOptions{small,cocktail}
 \ProcessOptions\relax
 
 \LoadClass[10pt]{article}
@@ -52,44 +52,44 @@
         physical height=11in,
     }
     \pgfpageslogicalpageoptions{1}{
-        center=\pgfpoint{2.5in}{9.5in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{2.125in}{9.484375in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{2}{
-        center=\pgfpoint{6.5in}{9.5in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{6.375in}{9.484375in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{3}{
-        center=\pgfpoint{2.5in}{7.0in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{2.125in}{6.828125in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{4}{
-        center=\pgfpoint{6.5in}{7.0in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{6.375in}{6.828125in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{5}{
-        center=\pgfpoint{2.5in}{4.5in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{2.125in}{4.171875in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{6}{
-        center=\pgfpoint{6.5in}{4.5in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{6.375in}{4.171875in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{7}{
-        center=\pgfpoint{2.5in}{2.0in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{2.125in}{1.515625in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
     \pgfpageslogicalpageoptions{8}{
-        center=\pgfpoint{6.5in}{2.0in},
-        xscale=0.6666667,
-        yscale=0.625,
+        center=\pgfpoint{6.375in}{1.515625in},
+        xscale=0.7083333,
+        yscale=0.6640625,
     }
 }
 \pgfpagesuselayout{letter-recipe-strips}
