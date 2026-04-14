@@ -106,6 +106,12 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("yaml_path", type=Path, help="Input recipe YAML file.")
     parser.add_argument(
+        "--size",
+        choices=("small", "large"),
+        default="small",
+        help="Recipe-card class size option (default: small).",
+    )
+    parser.add_argument(
         "--markdown",
         action="store_true",
         help="Write one Markdown file per recipe document instead of TeX output.",
@@ -803,12 +809,13 @@ def _render_food_recipe(doc: dict[str, Any], *, category_slug: str) -> str:
 def _render_document(
     recipes: Iterable[dict[str, Any]],
     *,
+    card_size: str,
     file_kind: str,
     category_slug: str,
 ) -> str:
     blocks = [
         r"% arara: lualatex_git",
-        rf"\documentclass[small,{file_kind}]{{recipe-card}}",
+        rf"\documentclass[{card_size},{file_kind}]{{recipe-card}}",
         "",
         r"\begin{document}",
         "",
@@ -906,7 +913,12 @@ def main() -> None:
 
     output_path = _output_path_for(input_path)
     output_path.write_text(
-        _render_document(recipes, file_kind=file_kind, category_slug=category_slug),
+        _render_document(
+            recipes,
+            card_size=args.size,
+            file_kind=file_kind,
+            category_slug=category_slug,
+        ),
         encoding="utf-8",
     )
     print(output_path)

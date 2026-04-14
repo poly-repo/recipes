@@ -2,9 +2,24 @@
 \ProvidesClass{recipe-card}[2026/02/22 Recipe Card Class]
 
 % Handle Paper Sizes
-\DeclareOption{small}{\PassOptionsToPackage{paperwidth=6in, paperheight=4in}{geometry}}
-\DeclareOption{A6}{\PassOptionsToPackage{paperwidth=148mm, paperheight=105mm}{geometry}}
-\DeclareOption{halfletter}{\PassOptionsToPackage{paperwidth=8.5in, paperheight=5.5in}{geometry}}
+\newif\ifrecipeCardLargeFormat
+\recipeCardLargeFormatfalse
+\DeclareOption{small}{%
+    \PassOptionsToPackage{paperwidth=6in, paperheight=4in}{geometry}%
+    \recipeCardLargeFormatfalse
+}
+\DeclareOption{large}{%
+    \PassOptionsToPackage{paperwidth=6in, paperheight=4in}{geometry}%
+    \recipeCardLargeFormattrue
+}
+\DeclareOption{A6}{%
+    \PassOptionsToPackage{paperwidth=148mm, paperheight=105mm}{geometry}%
+    \recipeCardLargeFormatfalse
+}
+\DeclareOption{halfletter}{%
+    \PassOptionsToPackage{paperwidth=8.5in, paperheight=5.5in}{geometry}%
+    \recipeCardLargeFormatfalse
+}
 \newcommand{\recipeCardCategory}{cocktail}
 \newcommand{\recipeCardCategoryCocktail}{cocktail}
 \newcommand{\recipeCardCategoryFood}{food}
@@ -39,8 +54,8 @@
 \let\ps@plain\ps@empty
 \makeatother
 
-% Print-ready imposition: place up to four complete front/back recipe strips on
-% one US Letter sheet. Each recipe contributes two logical pages: front, back.
+% Print-ready imposition layouts on US Letter. Each recipe contributes two
+% logical pages: front, back.
 \pgfpagesdeclarelayout{letter-recipe-strips}
 {
     \edef\pgfpageoptionborder{0pt}
@@ -92,7 +107,50 @@
         yscale=0.6640625,
     }
 }
-\pgfpagesuselayout{letter-recipe-strips}
+
+\pgfpagesdeclarelayout{letter-recipe-large-cards}
+{
+    \edef\pgfpageoptionborder{0pt}
+}
+{
+    \pgfpagesphysicalpageoptions{
+        logical pages=4,
+        physical width=8.5in,
+        physical height=11in,
+    }
+    \pgfpageslogicalpageoptions{1}{
+        center=\pgfpoint{2.75in}{3.0in},
+        rotation=90,
+        xscale=0.75,
+        yscale=0.8333333,
+    }
+    \pgfpageslogicalpageoptions{2}{
+        center=\pgfpoint{2.75in}{8.0in},
+        rotation=90,
+        xscale=0.75,
+        yscale=0.8333333,
+    }
+    \pgfpageslogicalpageoptions{3}{
+        center=\pgfpoint{5.75in}{3.0in},
+        rotation=90,
+        xscale=0.75,
+        yscale=0.8333333,
+    }
+    \pgfpageslogicalpageoptions{4}{
+        center=\pgfpoint{5.75in}{8.0in},
+        rotation=90,
+        xscale=0.75,
+        yscale=0.8333333,
+    }
+}
+
+\newcommand{\recipeRowsPerSheet}{4}
+\ifrecipeCardLargeFormat
+    \pgfpagesuselayout{letter-recipe-large-cards}
+    \renewcommand{\recipeRowsPerSheet}{2}
+\else
+    \pgfpagesuselayout{letter-recipe-strips}
+\fi
 
 % pgfpages passes a legacy second argument to \pgftransformxscale. With this
 % LuaLaTeX/PGF combination that argument leaks as material in the shipout loop,
@@ -112,18 +170,30 @@
 }
 
 \newcommand{\frontCardMargins}{%
-    \setlength{\oddsidemargin}{-0.7in}%
-    \setlength{\evensidemargin}{-0.7in}%
-    \setlength{\textwidth}{4.95in}%
+    \ifrecipeCardLargeFormat
+        \setlength{\oddsidemargin}{-0.7in}%
+        \setlength{\evensidemargin}{-0.7in}%
+        \setlength{\textwidth}{4.95in}%
+    \else
+        \setlength{\oddsidemargin}{-0.7in}%
+        \setlength{\evensidemargin}{-0.7in}%
+        \setlength{\textwidth}{4.95in}%
+    \fi
     \setlength{\hsize}{\textwidth}%
     \setlength{\columnwidth}{\textwidth}%
     \setlength{\linewidth}{\textwidth}%
 }
 
 \newcommand{\backCardMargins}{%
-    \setlength{\oddsidemargin}{-0.25in}%
-    \setlength{\evensidemargin}{-0.25in}%
-    \setlength{\textwidth}{4.95in}%
+    \ifrecipeCardLargeFormat
+        \setlength{\oddsidemargin}{-0.25in}%
+        \setlength{\evensidemargin}{-0.25in}%
+        \setlength{\textwidth}{4.95in}%
+    \else
+        \setlength{\oddsidemargin}{-0.25in}%
+        \setlength{\evensidemargin}{-0.25in}%
+        \setlength{\textwidth}{4.95in}%
+    \fi
     \setlength{\hsize}{\textwidth}%
     \setlength{\columnwidth}{\textwidth}%
     \setlength{\linewidth}{\textwidth}%
@@ -158,7 +228,7 @@
 }
 
 \newcommand{\drawRecipeTopCutLineIfNeeded}{%
-    \pgfmathtruncatemacro{\recipeCutLineRemainder}{mod(\value{recipeCardIndex},4)}%
+    \pgfmathtruncatemacro{\recipeCutLineRemainder}{mod(\value{recipeCardIndex},\recipeRowsPerSheet)}%
     \ifnum\recipeCutLineRemainder=0
         \drawRecipeTopCutLine
     \fi
