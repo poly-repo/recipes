@@ -1,4 +1,7 @@
-load("//build/bzl:python.bzl", "o_py_binary")
+load("//build/bzl:python.bzl", "o_py_binary", "o_py_library")
+
+# gazelle:resolve py recipe_yaml_to_tex //people/mav/recipes:recipe_yaml_to_tex
+# gazelle:resolve py recipe_yaml_to_tex.main //people/mav/recipes:recipe_yaml_to_tex
 load("//build/copybara:copybara.bzl", "copybara_workflow")
 
 o_py_binary(
@@ -18,20 +21,14 @@ o_py_binary(
 
 o_py_binary(
     name = "cocktail_yaml_to_tex",
-    srcs = [
-        "cocktail_yaml_to_tex.py",
-        "recipe_yaml_to_tex.py",
-    ],
+    srcs = ["cocktail_yaml_to_tex.py"],
     data = [
         "recipe.schema.yaml",
         "recipes.yaml",
     ],
     main = "cocktail_yaml_to_tex.py",
     visibility = ["//visibility:public"],
-    deps = [
-        "@pip//jsonschema",
-        "@pip//pyyaml",
-    ],
+    deps = [":recipe_yaml_to_tex"],
 )
 
 copybara_workflow(
@@ -48,4 +45,18 @@ copybara_workflow(
         "people/mav/recipes": "",
         "EXTERNAL_LICENSE": "LICENSE",
     },
+)
+
+o_py_library(
+    name = "recipes_lib",
+    srcs = [
+        "cocktail_yaml_to_tex.py",
+        "recipe_yaml_to_tex.py",
+    ],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        ":recipe_yaml_to_tex",
+        "@pip//jsonschema",
+        "@pip//pyyaml",
+    ],
 )
