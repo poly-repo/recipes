@@ -1,0 +1,22 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-code}[2026/07/24 Reusable MLody code listings]
+
+\RequirePackage{minted}
+
+\setminted{
+  fontsize=\footnotesize,
+  breaklines=true,
+  framesep=3mm,
+  tabsize=4
+}
+
+\newminted[starlark]{python}{
+  frame=lines,
+  rulecolor=\color{lightgray},
+  xleftmargin=25pt,
+  xrightmargin=25pt,
+  framesep=3mm,
+  linenos
+}
+
+\endinput

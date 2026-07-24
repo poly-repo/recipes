@@ -1,0 +1,374 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-command}[2026/07/24 Render cached MLody command output]
+
+\RequirePackage{iftex}
+\ifLuaTeX\else
+  \PackageError{mlody-command}{LuaLaTeX is required}
+    {Compile documents using mlody-command with LuaLaTeX.}
+\fi
+
+\RequirePackage{mlody-style}
+\RequirePackage{luacode}
+\RequirePackage{needspace}
+\RequirePackage{fancyvrb}
+\RequirePackage{xparse}
+
+\makeatletter
+\@ifundefined{widepar}{\newenvironment{widepar}{}{}}{}
+\makeatother
+
+\begin{luacode*}
+local ok_mlody_lfs, mlody_command_lfs = pcall(require, "lfs")
+local mlody_command_repo_root = nil
+local mlody_command_cache_root = nil
+local mlody_command_dependencies = {}
+local mlody_command_fingerprint_cache = {}
+
+local function mlody_command_path_join(...)
+  local parts = {...}
+  return table.concat(parts, "/"):gsub("//+", "/")
+end
+
+local function mlody_command_ensure_dir(path)
+  if mlody_command_lfs.attributes(path, "mode") == "directory" then
+    return
+  end
+  local parent = path:match("^(.*)/[^/]+$")
+  if parent and parent ~= "" and parent ~= path then
+    mlody_command_ensure_dir(parent)
+  end
+  mlody_command_lfs.mkdir(path)
+end
+
+local function mlody_command_read_all(path)
+  local handle = io.open(path, "r")
+  if not handle then
+    return nil
+  end
+  local content = handle:read("*a")
+  handle:close()
+  return content
+end
+
+local function mlody_command_write_all(path, content)
+  local handle, err = io.open(path, "w")
+  if not handle then
+    error(err)
+  end
+  handle:write(content)
+  handle:close()
+end
+
+local function mlody_command_shell_quote(value)
+  return "'" .. tostring(value):gsub("'", [['"'"']]) .. "'"
+end
+
+local function mlody_command_strip_ansi(text)
+  local cleaned = text:gsub("\r\n", "\n")
+  cleaned = cleaned:gsub("\27%[[0-9;?]*[ -/]*[@-~]", "")
+  cleaned = cleaned:gsub("\27%][^\7]*\7", "")
+  cleaned = cleaned:gsub("\27%].-\27\\", "")
+  return cleaned:gsub("%s+$", "")
+end
+
+local function mlody_command_hash_update(hash, value)
+  local next_hash = hash
+  local text = tostring(value or "")
+  for i = 1, #text do
+    next_hash = ((next_hash ~ text:byte(i)) * 16777619) % 4294967296
+  end
+  return next_hash
+end
+
+local function mlody_command_fingerprint_path(abs_path, rel_path)
+  local cached = mlody_command_fingerprint_cache[abs_path]
+  if cached then
+    return cached
+  end
+
+  local segments = {}
+  local function walk(path, rel)
+    local attr = mlody_command_lfs.attributes(path)
+    if not attr then
+      segments[#segments + 1] = table.concat({"missing", rel}, "\0")
+      return
+    end
+    if attr.mode == "directory" then
+      segments[#segments + 1] = table.concat(
+        {"dir", rel, tostring(attr.modification or 0)},
+        "\0"
+      )
+      local entries = {}
+      for name in mlody_command_lfs.dir(path) do
+        if name ~= "." and name ~= ".." then
+          entries[#entries + 1] = name
+        end
+      end
+      table.sort(entries)
+      for _, name in ipairs(entries) do
+        local child_rel = rel == "" and name or (rel .. "/" .. name)
+        walk(mlody_command_path_join(path, name), child_rel)
+      end
+      return
+    end
+    segments[#segments + 1] = table.concat(
+      {
+        "file",
+        rel,
+        tostring(attr.modification or 0),
+        tostring(attr.size or 0),
+      },
+      "\0"
+    )
+  end
+
+  walk(abs_path, rel_path or "")
+  local fingerprint = table.concat(segments, "\1")
+  mlody_command_fingerprint_cache[abs_path] = fingerprint
+  return fingerprint
+end
+
+function mlody_configure_command(repo_root, cache_root, dependencies)
+  mlody_command_repo_root = repo_root ~= "" and repo_root or nil
+  mlody_command_cache_root = cache_root ~= "" and cache_root or nil
+  mlody_command_dependencies = {}
+  for dependency in dependencies:gmatch("[^,]+") do
+    local trimmed = dependency:match("^%s*(.-)%s*$")
+    if trimmed ~= "" then
+      mlody_command_dependencies[#mlody_command_dependencies + 1] = trimmed
+    end
+  end
+end
+
+local function mlody_command_require_configuration()
+  if not ok_mlody_lfs then
+    tex.error("LuaFileSystem is required for \\mlodycommand.", {
+      "Install LuaFileSystem for the LuaLaTeX runtime."
+    })
+  end
+  if not mlody_command_repo_root or not mlody_command_cache_root then
+    tex.error("\\mlodycommand is not configured.", {
+      "Call \\mlodycommandsetup with repo-root and cache-root before rendering",
+      "an MLody command."
+    })
+  end
+end
+
+local function mlody_command_cache_key(sandbox, command)
+  local hash = 2166136261
+  local dependencies = {sandbox, command}
+  for _, dependency in ipairs(mlody_command_dependencies) do
+    dependencies[#dependencies + 1] = dependency
+  end
+
+  for _, dependency in ipairs(dependencies) do
+    hash = mlody_command_hash_update(hash, dependency)
+    hash = mlody_command_hash_update(hash, "\0")
+    if dependency ~= command then
+      hash = mlody_command_hash_update(
+        hash,
+        mlody_command_fingerprint_path(
+          mlody_command_path_join(mlody_command_repo_root, dependency),
+          dependency
+        )
+      )
+      hash = mlody_command_hash_update(hash, "\0")
+    end
+  end
+  return string.format("%08x", hash)
+end
+
+local function mlody_command_run(sandbox, command)
+  local shell_command = table.concat({
+    "cd " .. mlody_command_shell_quote(mlody_command_repo_root),
+    "NO_COLOR=1 CLICOLOR=0",
+    "bazel run --config=silent //mlody/cli:mlody -- --workspace "
+      .. mlody_command_shell_quote(sandbox)
+      .. " "
+      .. command,
+  }, " && ")
+
+  local handle = io.popen(shell_command .. " 2>&1", "r")
+  if not handle then
+    error("failed to launch command")
+  end
+  local output = handle:read("*a") or ""
+  local ok, _, code = handle:close()
+  return mlody_command_strip_ansi(output), ok, code or 0, shell_command
+end
+
+function mlody_prepare_command(sandbox, command)
+  mlody_command_require_configuration()
+  local cache_key = mlody_command_cache_key(sandbox, command)
+  local command_path = mlody_command_path_join(
+    mlody_command_cache_root,
+    cache_key .. ".cmd.txt"
+  )
+  local output_path = mlody_command_path_join(
+    mlody_command_cache_root,
+    cache_key .. ".txt"
+  )
+
+  mlody_command_ensure_dir(mlody_command_cache_root)
+  mlody_command_write_all(command_path, "mlody " .. command)
+
+  if not mlody_command_read_all(output_path) then
+    local output, ok, code, shell_command = mlody_command_run(sandbox, command)
+    mlody_command_write_all(output_path, output)
+    if not ok then
+      tex.error("mlody command failed", {
+        "Command: " .. shell_command,
+        "Exit code: " .. tostring(code),
+        "Captured output was written to " .. output_path .. ".",
+      })
+    end
+  end
+
+  tex.sprint("\\gdef\\mlodycommandpath{" .. command_path .. "}")
+  tex.sprint("\\gdef\\mlodycommandoutputpath{" .. output_path .. "}")
+end
+\end{luacode*}
+
+\ExplSyntaxOn
+\tl_new:N \g_mlody_command_repo_root_tl
+\tl_new:N \g_mlody_command_cache_root_tl
+\tl_new:N \g_mlody_command_dependencies_tl
+\tl_new:N \g_mlody_default_workspace_tl
+\tl_new:N \l_mlody_command_workspace_tl
+\tl_new:N \l_mlody_command_body_tl
+
+\keys_define:nn {mlody/command}
+  {
+    repo-root .tl_gset:N = \g_mlody_command_repo_root_tl,
+    cache-root .tl_gset:N = \g_mlody_command_cache_root_tl,
+    dependencies .tl_gset:N = \g_mlody_command_dependencies_tl,
+  }
+
+\NewDocumentCommand{\mlodycommandsetup}{m}
+  {\keys_set:nn {mlody/command} {#1}}
+
+\NewDocumentCommand{\defaultworkspace}{m}
+  {\tl_gset:Nn \g_mlody_default_workspace_tl {#1}}
+
+\cs_new_protected:Npn \mlody_clear_default_workspace:
+  {\tl_gclear:N \g_mlody_default_workspace_tl}
+
+\AddToHook{cmd/chapter/before}{\mlody_clear_default_workspace:}
+
+\cs_new_protected:Npn \mlody_command_resolve:nnn #1#2#3
+  {
+    \tl_clear:N \l_mlody_command_workspace_tl
+    \tl_clear:N \l_mlody_command_body_tl
+    \IfNoValueTF{#3}
+      {
+        \tl_set:Nn \l_mlody_command_body_tl {#2}
+        \tl_if_blank:nTF {#1}
+          {
+            \tl_if_blank:VTF \g_mlody_default_workspace_tl
+              {
+                \PackageError{mlody-command}
+                  {No~default~workspace~configured~for~this~MLody~command}
+                  {
+                    Each~chapter~starts~with~an~empty~default~workspace.\MessageBreak
+                    Use~\string\defaultworkspace\{...\}~in~this~chapter~before~the~command,\MessageBreak
+                    or~pass~an~explicit~workspace~override.
+                  }
+              }
+              {
+                \tl_set_eq:NN
+                  \l_mlody_command_workspace_tl
+                  \g_mlody_default_workspace_tl
+              }
+          }
+          {\tl_set:Nn \l_mlody_command_workspace_tl {#1}}
+      }
+      {
+        \tl_if_blank:nTF {#1}
+          {
+            \tl_set:Nn \l_mlody_command_workspace_tl {#2}
+            \tl_set:Nn \l_mlody_command_body_tl {#3}
+          }
+          {
+            \PackageError{mlody-command}
+              {Ambiguous~MLody~command~arguments}
+              {
+                Use~\string\mlodycommand[workspace]\string{command\string}
+                \MessageBreak
+                or~\string\mlodycommand\string{workspace\string}\string{command\string},
+                \MessageBreak
+                not~both.
+              }
+          }
+      }
+  }
+
+\cs_new_protected:Npn \mlody_command_render:
+  {
+    \tl_if_blank:VTF \l_mlody_command_workspace_tl
+      {}
+      {
+        \par\medskip
+        \Needspace*{\mlodycommandkeepwithoutputspace}
+        \begin{widepar}
+        \directlua{
+          mlody_configure_command(
+            [==[\tl_to_str:N \g_mlody_command_repo_root_tl]==],
+            [==[\tl_to_str:N \g_mlody_command_cache_root_tl]==],
+            [==[\tl_to_str:N \g_mlody_command_dependencies_tl]==]
+          )
+          mlody_prepare_command(
+            [==[\tl_to_str:N \l_mlody_command_workspace_tl]==],
+            [==[\tl_to_str:N \l_mlody_command_body_tl]==]
+          )
+        }%
+        \begin{mlodycommandlinebox}[
+          title={mlody~\tl_to_str:N \l_mlody_command_body_tl}
+        ]
+          \VerbatimInput[fontsize=\footnotesize,breaklines=true]
+            {\mlodycommandoutputpath}
+        \end{mlodycommandlinebox}
+        \par\smallskip
+        \end{widepar}
+        \par\medskip
+      }
+  }
+
+\cs_new_protected:Npn \mlody_command_set_special_catcodes:
+  {
+    \char_set_catcode_other:N \_
+    \char_set_catcode_other:N \#
+    \char_set_catcode_other:N \%
+    \char_set_catcode_other:N \&
+    \char_set_catcode_other:N \^
+    \char_set_catcode_other:N \$
+    \char_set_catcode_other:N \~
+  }
+
+\NewDocumentCommand{\mlody_command_parse_and_render:}{O{}mg}
+  {
+    \mlody_command_resolve:nnn {#1} {#2} {#3}
+    \mlody_command_render:
+    \group_end:
+  }
+
+\cs_new_protected:Npn \mlody_command_begin:
+  {
+    \group_begin:
+    \mlody_command_set_special_catcodes:
+    \mlody_command_parse_and_render:
+  }
+
+\NewDocumentCommand{\mlodycommand}{}
+  {\mlody_command_begin:}
+
+\NewDocumentEnvironment{mlody-command}{}
+  {\mlody_command_begin:}
+  {}
+\ExplSyntaxOff
+
+\newcommand{\mlodycommandpath}{}
+\newcommand{\mlodycommandoutputpath}{}
+\newlength{\mlodycommandkeepwithoutputspace}
+\setlength{\mlodycommandkeepwithoutputspace}{14\baselineskip}
+
+\endinput

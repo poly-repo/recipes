@@ -1,0 +1,18 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-book-legacy}[2026/07/24 Compatibility API for legacy MLody books]
+
+\makeatletter
+\edef\mlodybooklegacy@packagepath{\@currpath}
+\@ifundefined{mlodybookasset}{%
+  \newcommand{\mlodybookasset}[1]{%
+    \mlodybooklegacy@packagepath assets/images/#1%
+  }%
+}{}
+\makeatother
+
+\RequirePackage{mlody-book-targets}
+\RequirePackage{mlody-book-layout}
+\RequirePackage{mlody-code}
+\RequirePackage{mlody-command}
+
+\endinput

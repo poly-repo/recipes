@@ -1,0 +1,345 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-style}[2026/07/24 Reusable MLody visual language]
+
+\RequirePackage{iftex}
+\ifLuaTeX\else
+  \PackageError{mlody-style}{LuaLaTeX is required}
+    {Compile MLody documents with LuaLaTeX.}
+\fi
+
+\RequirePackage{graphicx}
+\makeatletter
+\@ifundefined{na}
+  {\newif\ifmlody@restorena\mlody@restorenafalse}
+  {\newif\ifmlody@restorena\mlody@restorenatrue
+   \let\mlody@saved@na\na
+   \let\na\@undefined}
+\makeatother
+\RequirePackage{musicography}
+\makeatletter
+\ifmlody@restorena
+  \let\na\mlody@saved@na
+\fi
+\makeatother
+
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+\RequirePackage{tikz}
+\usetikzlibrary{
+  arrows.meta,
+  calc,
+  decorations.pathmorphing,
+  positioning,
+  shadows.blur,
+  shadings,
+  shapes.geometric
+}
+\RequirePackage{enumitem}
+\RequirePackage{ifthen}
+\RequirePackage[most]{tcolorbox}
+
+\setmainfont{STIX Two Text}[Numbers={Proportional,OldStyle}]
+\setmathfont{STIX Two Math}
+\setsansfont{Inter}[
+  Scale=MatchLowercase,
+  BoldFont={Inter Bold},
+  UprightFont={Inter Regular}
+]
+\setmonofont{JetBrains Mono}[
+  Scale=MatchLowercase,
+  Contextuals=Alternate
+]
+
+\definecolor{mlodygray}{HTML}{333333}
+\definecolor{neoblue}{HTML}{2E86C1}
+\definecolor{neoorange}{HTML}{D35400}
+\definecolor{neogrey}{HTML}{5D6D7E}
+\definecolor{mlodysidenote}{HTML}{7A5C4B}
+\definecolor{mlodyremark}{HTML}{8A6A00}
+
+\makeatletter
+\@ifundefined{ifmlodymusicalnote}{%
+  \newif\ifmlodymusicalnote
+  \mlodymusicalnotefalse
+}{}
+\makeatother
+
+\newcommand{\mlodynoteo}{%
+  \begingroup
+    \setbox0=\hbox{o}%
+    \setbox2=\hbox{\musEighth}%
+    \raisebox{\dimexpr\dp2-\dp0\relax}{\box2}%
+  \endgroup
+}
+
+\newcommand{\mlodylogoo}{%
+  \ifmlodymusicalnote
+    \mlodynoteo
+  \else
+    o%
+  \fi
+}
+
+\makeatletter
+\newcommand{\mlodylogotextcolor}{%
+  \begingroup
+    \colorlet{mlody@logocolor}{.!72!mlodygray}%
+    \color{mlody@logocolor}%
+}
+\makeatother
+
+\DeclareRobustCommand{\MLody}{%
+  \textbf{M}\kern-.1em\textbf{L}\kern-.15em%
+  \mlodylogotextcolor\mlodylogoo\kern-.08em d\kern-.05em y\endgroup%
+}
+\DeclareRobustCommand{\mlody}{\MLody}
+
+\newcommand{\mlodydiamond}{%
+  \tikz[baseline=-0.55ex]{%
+    \node[
+      diamond,
+      inner sep=0pt,
+      minimum size=0.72ex,
+      draw=none,
+      fill=neoorange!28!white
+    ] {};
+  }%
+}
+
+\newcommand{\taglineseparator}{%
+  \nobreak\hspace{0.42em}%
+  \mlodydiamond%
+  \hspace{0.42em}\nobreak
+}
+
+\setlist[itemize,1]{label=\mlodydiamond}
+
+\tcbset{
+  callout/.style={
+    arc=0mm,
+    bottomtitle=0.5mm,
+    boxrule=0mm,
+    colbacktitle=black!10!white,
+    coltitle=black,
+    fonttitle=\bfseries,
+    left=2.5mm,
+    leftrule=1mm,
+    right=3.5mm,
+    title={#1},
+    toptitle=0.75mm,
+  },
+  insight/.style={
+    colframe=neoblue,
+    callout={#1}
+  },
+  remark/.style={
+    colframe=mlodyremark,
+    callout={#1}
+  },
+  aside/.style={
+    colframe=black!30!white,
+    callout={#1}
+  }
+}
+
+\newtcolorbox{insightbox}[1]{insight={#1}}
+\newtcolorbox{remarkbox}[1]{remark={#1}}
+\newtcolorbox{asidebox}[1]{aside={#1}}
+
+\newtcolorbox{mlodycommandlinebox}[1][]{
+  breakable,
+  colback=red!5!white,
+  colframe=red!75!black,
+  title=\MLody\ Example,
+  fonttitle=\ttfamily\small,
+  boxrule=0.3pt,
+  arc=1mm,
+  left=1mm,
+  right=1mm,
+  top=0.8mm,
+  bottom=0.8mm,
+  #1,
+}
+
+\newtcolorbox{mlodycommandoutputbox}{
+  breakable,
+  colback=black!1,
+  colframe=black!20,
+  boxrule=0.3pt,
+  arc=1mm,
+  left=0.5mm,
+  right=0.5mm,
+  top=0.5mm,
+  bottom=0.5mm,
+}
+
+\newcounter{mathseed}
+\setcounter{mathseed}{3}
+\pgfmathsetseed{\arabic{mathseed}}
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+\pgfdeclaredecoration{irregular fractal line}{init}
+{
+  \state{init}[width=\pgfdecoratedinputsegmentremainingdistance]
+  {
+    \pgfpathlineto{\pgfpoint{random*\pgfdecoratedinputsegmentremainingdistance}{(random*\pgfdecorationsegmentamplitude-0.02)*\pgfdecoratedinputsegmentremainingdistance}}
+    \pgfpathlineto{\pgfpoint{\pgfdecoratedinputsegmentremainingdistance}{0pt}}
+  }
+}
+
+\tikzset{
+  paper/.style={
+    draw=black!10,
+    blur shadow,
+    every shadow/.style={opacity=1, black},
+    shading=bilinear interpolation,
+    lower left=black!10,
+    upper left=black!5,
+    upper right=white,
+    lower right=black!5,
+    fill=none
+  },
+  irregular cloudy border/.style={
+    decoration={irregular fractal line, amplitude=0.2},
+    decorate
+  },
+  irregular spiky border/.style={
+    decoration={irregular fractal line, amplitude=-0.2},
+    decorate
+  },
+  ragged border/.style={
+    decoration={random steps, segment length=7mm, amplitude=2mm},
+    decorate
+  }
+}
+
+\colorlet{trenchesTaskFill}{neoblue!8}
+\colorlet{trenchesTaskDraw}{neoblue!78!black}
+\colorlet{trenchesDecisionFill}{neoorange!12}
+\colorlet{trenchesDecisionDraw}{neoorange!82!black}
+\colorlet{trenchesEdge}{neogrey!88!black}
+
+\tikzset{
+  trenches diagram/.style={
+    font=\footnotesize\sffamily,
+    node distance=9mm and 16mm,
+    every node/.style={transform shape},
+  },
+  trenches task/.style={
+    draw=trenchesTaskDraw,
+    fill=trenchesTaskFill,
+    text=mlodygray,
+    line width=0.85pt,
+    rounded corners=3pt,
+    minimum width=24mm,
+    minimum height=7mm,
+    text width=24mm,
+    inner xsep=4pt,
+    inner ysep=3pt,
+    align=center,
+  },
+  trenches decision/.style={
+    draw=trenchesDecisionDraw,
+    fill=trenchesDecisionFill,
+    text=mlodygray,
+    line width=0.85pt,
+    diamond,
+    aspect=1.75,
+    text width=16mm,
+    inner xsep=2pt,
+    inner ysep=1.5pt,
+    align=center,
+  },
+  trenches edge/.style={
+    -{Latex[length=2.1mm,width=1.5mm]},
+    draw=trenchesEdge,
+    line width=0.9pt,
+    line cap=round,
+    line join=round,
+    shorten >=1pt,
+    shorten <=1pt,
+  },
+  trenches edge label/.style={
+    midway,
+    fill=white,
+    fill opacity=0.94,
+    text opacity=1,
+    rounded corners=1.5pt,
+    inner xsep=1.5pt,
+    inner ysep=0.5pt,
+    font=\scriptsize\sffamily\bfseries,
+    text=trenchesEdge,
+  },
+  trenches sidebar diagram/.style={
+    trenches diagram,
+    font=\fontsize{6.3}{7.1}\selectfont\sffamily,
+    node distance=5.6mm and 8.2mm,
+  },
+  trenches sidebar task/.style={
+    trenches task,
+    line width=0.75pt,
+    rounded corners=2.2pt,
+    minimum width=16mm,
+    minimum height=5.2mm,
+    text width=16mm,
+    inner xsep=2.2pt,
+    inner ysep=1.8pt,
+  },
+  trenches sidebar decision/.style={
+    trenches decision,
+    line width=0.75pt,
+    aspect=1.58,
+    text width=9.8mm,
+    inner xsep=1.2pt,
+    inner ysep=1pt,
+  },
+  trenches sidebar edge/.style={
+    trenches edge,
+    -{Latex[length=1.75mm,width=1.2mm]},
+    line width=0.75pt,
+  },
+  trenches sidebar edge label/.style={
+    trenches edge label,
+    font=\fontsize{5.3}{6}\selectfont\sffamily\bfseries,
+    inner xsep=0.8pt,
+    inner ysep=0.25pt,
+  },
+}
+
+\def\tornpaper#1{%
+\ifthenelse{\isodd{\value{mathseed}}}{%
+\tikz{
+  \node[inner sep=1em] (A) {#1};
+  \begin{pgfonlayer}{background}
+  \fill[paper]
+     \pgfextra{\pgfmathsetseed{\arabic{mathseed}}\addtocounter{mathseed}{1}}%
+      {decorate[irregular cloudy border]{decorate{decorate{decorate{decorate[ragged border]{
+        (A.north west) -- (A.north east)
+      }}}}}}
+      -- (A.south east)
+     \pgfextra{\pgfmathsetseed{\arabic{mathseed}}}%
+      {decorate[irregular spiky border]{decorate{decorate{decorate{decorate[ragged border]{
+      -- (A.south west)
+      }}}}}}
+      -- (A.north west);
+  \end{pgfonlayer}}
+}{%
+\tikz{
+  \node[inner sep=1em] (A) {#1};
+  \begin{pgfonlayer}{background}
+  \fill[paper]
+     \pgfextra{\pgfmathsetseed{\arabic{mathseed}}\addtocounter{mathseed}{1}}%
+      {decorate[irregular spiky border]{decorate{decorate{decorate{decorate[ragged border]{
+        (A.north east) -- (A.north west)
+      }}}}}}
+      -- (A.south west)
+     \pgfextra{\pgfmathsetseed{\arabic{mathseed}}}%
+      {decorate[irregular cloudy border]{decorate{decorate{decorate{decorate[ragged border]{
+      -- (A.south east)
+      }}}}}}
+      -- (A.north east);
+  \end{pgfonlayer}}
+}}
+
+\endinput
