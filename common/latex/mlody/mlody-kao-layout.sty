@@ -1,0 +1,29 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-kao-layout}[2026/07/24 Shared MLody Kaobook typography]
+
+\RequirePackage{mlody-style}
+
+\makeatletter
+\renewcommand{\@margin@par}{%
+  \justifying%
+  \setlength{\RaggedRightParindent}{0em}%
+  \setlength{\parindent}{0em}%
+  \setlength{\parskip}{0.5pc}%
+  \frenchspacing%
+  \normalfont%
+  \color{mlodysidenote}%
+  \scriptsize%
+}
+\makeatother
+
+\setkomafont{section}{\normalfont\sffamily\bfseries\color{neoblue}}
+\setkomafont{subsection}{\normalfont\sffamily\bfseries\color{neoblue}}
+\setkomafont{subsubsection}{\normalfont\sffamily\bfseries\color{neoblue}}
+\setkomafont{paragraph}{\normalfont\sffamily\bfseries\color{neoblue}}
+\setkomafont{subparagraph}{\normalfont\sffamily\bfseries\color{neoblue}}
+\RedeclareSectionCommands[
+  tocentryformat=\sffamily,
+  tocpagenumberformat=\sffamily
+]{section,subsection,subsubsection,paragraph,subparagraph}
+
+\endinput

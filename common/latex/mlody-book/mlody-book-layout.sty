@@ -1,7 +1,7 @@
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{mlody-book-layout}[2026/07/24 MLody Kaobook layout]
 
-\RequirePackage{mlody-style}
+\RequirePackage{mlody-kao-layout}
 \RequirePackage{xparse}
 
 \makeatletter
@@ -22,34 +22,12 @@
   \mlodychapterimagesfalse
 \fi
 
-\makeatletter
-\renewcommand{\@margin@par}{%
-  \justifying%
-  \setlength{\RaggedRightParindent}{0em}%
-  \setlength{\parindent}{0em}%
-  \setlength{\parskip}{0.5pc}%
-  \frenchspacing%
-  \normalfont%
-  \color{mlodysidenote}%
-  \scriptsize%
-}
-\makeatother
-
 \setkomafont{chapter}{\normalfont\fontsize{36}{40}\selectfont\sffamily\bfseries\color{neoblue}}
 \setkomafont{chapterentry}{\normalfont\sffamily\bfseries}
-\setkomafont{section}{\normalfont\sffamily\bfseries\color{neoblue}}
-\setkomafont{subsection}{\normalfont\sffamily\bfseries\color{neoblue}}
-\setkomafont{subsubsection}{\normalfont\sffamily\bfseries\color{neoblue}}
-\setkomafont{paragraph}{\normalfont\sffamily\bfseries\color{neoblue}}
-\setkomafont{subparagraph}{\normalfont\sffamily\bfseries\color{neoblue}}
 \RedeclareSectionCommand[
   tocentryformat=\sffamily\bfseries,
   tocpagenumberformat=\sffamily\bfseries
 ]{chapter}
-\RedeclareSectionCommands[
-  tocentryformat=\sffamily,
-  tocpagenumberformat=\sffamily
-]{section,subsection,subsubsection,paragraph,subparagraph}
 \addtokomafont{part}{\color{neoorange}}
 \setkomafont{partnumber}{\normalfont\sffamily\bfseries\color{neoorange}}
 \RedeclareSectionCommand[

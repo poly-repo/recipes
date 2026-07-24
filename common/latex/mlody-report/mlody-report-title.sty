@@ -1,0 +1,176 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-report-title}[2026/07/24 MLody report title page]
+
+\RequirePackage{expl3}
+\RequirePackage{xparse}
+\RequirePackage{tabularx}
+
+\newif\ifmlodyreportwaswide
+
+\ExplSyntaxOn
+\tl_new:N \l_mlody_report_title_tl
+\tl_new:N \l_mlody_report_subtitle_tl
+\tl_new:N \l_mlody_report_author_tl
+\tl_new:N \l_mlody_report_date_tl
+\bool_new:N \l_mlody_report_group_bool
+
+\cs_new_protected:Npn \mlody_report_metadata_row:nnV #1#2#3
+  {
+    \tl_if_blank:VF #3
+      {
+        {\small\sffamily\bfseries\color{neogrey}#1}
+        &
+        {\small#2\tl_use:N #3}
+        \\[0.45em]
+      }
+  }
+
+\cs_new_protected:Npn \mlody_report_metadata_row:nV #1#2
+  {\mlody_report_metadata_row:nnV {#1} {} #2}
+
+\cs_new_protected:Npn \mlody_report_provenance_group:
+  {
+    \bool_set_false:N \l_mlody_report_group_bool
+    \tl_if_blank:VF \l_mlody_report_author_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \l_mlody_report_date_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \g_mlody_report_resolved_last_edit_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \g_mlody_report_resolved_main_file_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \g_mlody_report_resolved_git_commit_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \bool_if:NT \l_mlody_report_group_bool
+      {
+        \vspace{1.5\baselineskip}
+        {\sffamily\bfseries\large\color{neoblue}Provenance\par}
+        \vspace{0.55\baselineskip}
+        \begin{tabularx}{\linewidth}
+          {@{}>{\raggedright\arraybackslash}l
+              >{\raggedright\arraybackslash}X@{}}
+          \mlody_report_metadata_row:nV {Author}
+            \l_mlody_report_author_tl
+          \mlody_report_metadata_row:nV {Created}
+            \l_mlody_report_date_tl
+          \mlody_report_metadata_row:nV {Last~edited}
+            \g_mlody_report_resolved_last_edit_tl
+          \mlody_report_metadata_row:nnV {Main~file} {\ttfamily}
+            \g_mlody_report_resolved_main_file_tl
+          \mlody_report_metadata_row:nnV {Git~commit} {\ttfamily}
+            \g_mlody_report_resolved_git_commit_tl
+        \end{tabularx}
+        \par
+      }
+  }
+
+\cs_new_protected:Npn \mlody_report_relationships_group:
+  {
+    \bool_set_false:N \l_mlody_report_group_bool
+    \tl_if_blank:VF \g_mlody_report_requires_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \g_mlody_report_replaces_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \g_mlody_report_superseded_by_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \bool_if:NT \l_mlody_report_group_bool
+      {
+        \vspace{1.25\baselineskip}
+        {\sffamily\bfseries\large\color{neoblue}Relationships\par}
+        \vspace{0.55\baselineskip}
+        \begin{tabularx}{\linewidth}
+          {@{}>{\raggedright\arraybackslash}l
+              >{\raggedright\arraybackslash}X@{}}
+          \mlody_report_metadata_row:nV {Requires}
+            \g_mlody_report_requires_tl
+          \mlody_report_metadata_row:nV {Replaces}
+            \g_mlody_report_replaces_tl
+          \mlody_report_metadata_row:nV {Superseded~by}
+            \g_mlody_report_superseded_by_tl
+        \end{tabularx}
+        \par
+      }
+  }
+
+\cs_new_protected:Npn \mlody_report_identity:
+  {
+    \bool_set_false:N \l_mlody_report_group_bool
+    \tl_if_blank:VF \g_mlody_report_id_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \tl_if_blank:VF \g_mlody_report_status_tl
+      {\bool_set_true:N \l_mlody_report_group_bool}
+    \bool_if:NT \l_mlody_report_group_bool
+      {
+        {\sffamily\bfseries\small\color{neoorange}
+          \tl_if_blank:VF \g_mlody_report_id_tl
+            {\tl_use:N \g_mlody_report_id_tl}
+          \tl_if_blank:VF \g_mlody_report_status_tl
+            {
+              \tl_if_blank:VF \g_mlody_report_id_tl
+                {\hspace{0.8em}\textcolor{neogrey!45}{\textbullet}\hspace{0.8em}}
+              \tl_use:N \g_mlody_report_status_tl
+            }
+          \par
+        }
+        \vspace{0.8\baselineskip}
+      }
+  }
+
+\cs_new_protected:Npn \mlody_report_make_title:
+  {
+    \mlody_report_resolve_metadata:
+    \makeatletter
+    \tl_set:No \l_mlody_report_title_tl {\@title}
+    \tl_set:No \l_mlody_report_subtitle_tl {\@subtitle}
+    \tl_set:No \l_mlody_report_author_tl {\@author}
+    \tl_set:No \l_mlody_report_date_tl {\@date}
+    \makeatother
+    \tl_if_blank:VT \l_mlody_report_title_tl
+      {
+        \ClassError{mlody-report}{A report title is required}
+          {Declare the title with \string\title\{...\} in the preamble.}
+      }
+    \IfWideLayout
+      {\global\mlodyreportwaswidetrue}
+      {\global\mlodyreportwaswidefalse}
+    \pagelayout{wide}
+    \pdfbookmark[1]{\@plaintitle}{title}
+    \begin{titlepage}
+      \thispagestyle{empty}
+      \raggedright
+      \setlength{\parindent}{0pt}
+      \vspace*{0.04\textheight}
+      \mlody_report_identity:
+      {\fontsize{36}{43}\selectfont\sffamily\bfseries
+        \color{mlodygray}\tl_use:N \l_mlody_report_title_tl\par}
+      \tl_if_blank:VF \l_mlody_report_subtitle_tl
+        {
+          \vspace{0.65\baselineskip}
+          {\fontsize{17}{22}\selectfont\sffamily\color{neogrey}
+            \tl_use:N \l_mlody_report_subtitle_tl\par}
+        }
+      \vspace{1.2\baselineskip}
+      {\color{neoorange}\rule{\linewidth}{1.1pt}\par}
+      \tl_if_blank:VF \g_mlody_report_purpose_tl
+        {
+          \vspace{1.35\baselineskip}
+          {\sffamily\bfseries\large\color{neoblue}Purpose\par}
+          \vspace{0.45\baselineskip}
+          {\large\color{mlodygray}
+            \tl_use:N \g_mlody_report_purpose_tl\par}
+        }
+      \vfill
+      \mlody_report_provenance_group:
+      \mlody_report_relationships_group:
+    \end{titlepage}
+    \ifmlodyreportwaswide
+      \pagelayout{wide}
+    \else
+      \pagelayout{margin}
+    \fi
+  }
+
+\RenewDocumentCommand{\maketitle}{}{\mlody_report_make_title:}
+\ExplSyntaxOff
+
+\endinput

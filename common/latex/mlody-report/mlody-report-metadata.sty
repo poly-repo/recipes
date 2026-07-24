@@ -1,0 +1,259 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-report-metadata}[2026/07/24 MLody report metadata]
+
+\RequirePackage{expl3}
+\RequirePackage{xparse}
+\RequirePackage{luacode}
+
+\begin{luacode*}
+local mlody_report_lfs_ok, mlody_report_lfs = pcall(require, "lfs")
+local mlody_report_main_at_begin_document = ""
+
+local function mlody_report_trim(value)
+  return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function mlody_report_dirname(path)
+  return path:match("^(.*)/[^/]*$") or "."
+end
+
+local function mlody_report_join(left, right)
+  if right:match("^/") then
+    return right
+  end
+  return (left .. "/" .. right):gsub("//+", "/")
+end
+
+local function mlody_report_shell_quote(value)
+  return "'" .. tostring(value):gsub("'", [['"'"']]) .. "'"
+end
+
+local function mlody_report_command(command)
+  local handle = io.popen(command .. " 2>/dev/null", "r")
+  if not handle then
+    return nil
+  end
+  local output = handle:read("*a") or ""
+  local ok = handle:close()
+  if not ok then
+    return nil
+  end
+  return mlody_report_trim(output)
+end
+
+local function mlody_report_tex_escape(value)
+  local replacements = {
+    ["\\"] = "\\textbackslash{}",
+    ["{"] = "\\{",
+    ["}"] = "\\}",
+    ["#"] = "\\#",
+    ["$"] = "\\$",
+    ["%"] = "\\%",
+    ["&"] = "\\&",
+    ["_"] = "\\_",
+    ["^"] = "\\textasciicircum{}",
+    ["~"] = "\\textasciitilde{}",
+  }
+  return (tostring(value or ""):gsub(".", function(character)
+    return replacements[character] or character
+  end))
+end
+
+local function mlody_report_define(name, value)
+  tex.sprint(
+    "\\expandafter\\gdef\\csname " .. name .. "\\endcsname{"
+      .. mlody_report_tex_escape(value) .. "}"
+  )
+end
+
+local function mlody_report_warn(message)
+  texio.write_nl(
+    "term and log",
+    "Package mlody-report Warning: " .. message
+  )
+end
+
+function mlody_report_capture_main_file()
+  mlody_report_main_at_begin_document = status.filename or ""
+end
+
+function mlody_report_resolve_automatic_metadata(main_spec, git_spec)
+  local requested = mlody_report_trim(main_spec)
+  local source = requested
+  if source == "auto" then
+    source = mlody_report_main_at_begin_document
+  end
+
+  local display_source = source
+  local lookup_source = source
+  if lookup_source ~= ""
+      and not lookup_source:match("^/")
+      and mlody_report_lfs_ok then
+    lookup_source = mlody_report_join(
+      mlody_report_lfs.currentdir(),
+      lookup_source
+    )
+  end
+
+  local last_edit = ""
+  local git_commit = ""
+
+  if mlody_report_lfs_ok and lookup_source ~= "" then
+    local attributes = mlody_report_lfs.attributes(lookup_source)
+    if attributes and attributes.modification then
+      last_edit = os.date("%Y-%m-%d", attributes.modification)
+    end
+  elseif not mlody_report_lfs_ok then
+    mlody_report_warn(
+      "LuaFileSystem is unavailable; automatic last-edit metadata is omitted."
+    )
+  end
+
+  if lookup_source ~= "" and mlody_report_trim(git_spec) == "auto" then
+    if status.shell_escape == 1 then
+      local source_directory = mlody_report_dirname(lookup_source)
+      local root = mlody_report_command(
+        "git -C " .. mlody_report_shell_quote(source_directory)
+          .. " rev-parse --show-toplevel"
+        )
+        if root and root ~= "" then
+          local prefix = root .. "/"
+        if lookup_source:sub(1, #prefix) == prefix then
+          display_source = lookup_source:sub(#prefix + 1)
+        end
+        local revision = mlody_report_command(
+          "git -C " .. mlody_report_shell_quote(root)
+            .. " rev-parse --short=12 HEAD"
+        )
+        if revision and revision ~= "" then
+          local dirty = mlody_report_command(
+            "git -C " .. mlody_report_shell_quote(root)
+              .. " status --porcelain --untracked-files=normal"
+          )
+          git_commit = revision
+          if dirty and dirty ~= "" then
+            git_commit = git_commit .. " (dirty)"
+          end
+        end
+      end
+    else
+      mlody_report_warn(
+        "shell escape is disabled; automatic Git metadata is omitted."
+      )
+    end
+  end
+
+  mlody_report_define("mlodyreportautomainfile", display_source)
+  mlody_report_define("mlodyreportautolastedit", last_edit)
+  mlody_report_define("mlodyreportautogitcommit", git_commit)
+end
+\end{luacode*}
+
+\providecommand{\mlodyreportautomainfile}{}
+\providecommand{\mlodyreportautolastedit}{}
+\providecommand{\mlodyreportautogitcommit}{}
+\AtBeginDocument{\directlua{mlody_report_capture_main_file()}}
+
+\ExplSyntaxOn
+\tl_new:N \g_mlody_report_purpose_tl
+\tl_new:N \g_mlody_report_id_tl
+\tl_new:N \g_mlody_report_status_tl
+\tl_new:N \g_mlody_report_requires_tl
+\tl_new:N \g_mlody_report_replaces_tl
+\tl_new:N \g_mlody_report_superseded_by_tl
+\tl_new:N \g_mlody_report_main_file_tl
+\tl_new:N \g_mlody_report_last_edit_tl
+\tl_new:N \g_mlody_report_git_commit_tl
+\tl_new:N \g_mlody_report_resolved_main_file_tl
+\tl_new:N \g_mlody_report_resolved_last_edit_tl
+\tl_new:N \g_mlody_report_resolved_git_commit_tl
+
+\tl_gset:Nn \g_mlody_report_main_file_tl {auto}
+\tl_gset:Nn \g_mlody_report_last_edit_tl {auto}
+\tl_gset:Nn \g_mlody_report_git_commit_tl {auto}
+
+\clist_const:Nn \c_mlody_report_status_clist
+  {
+    Draft,
+    Active,
+    Accepted,
+    Provisional,
+    Deferred,
+    Rejected,
+    Withdrawn,
+    Final,
+    Superseded
+  }
+
+\NewDocumentCommand{\purpose}{+m}
+  {\tl_gset:Nn \g_mlody_report_purpose_tl {#1}}
+\NewDocumentCommand{\id}{m}
+  {\tl_gset:Nn \g_mlody_report_id_tl {#1}}
+\NewDocumentCommand{\requires}{m}
+  {\tl_gset:Nn \g_mlody_report_requires_tl {#1}}
+\NewDocumentCommand{\replaces}{m}
+  {\tl_gset:Nn \g_mlody_report_replaces_tl {#1}}
+\NewDocumentCommand{\supersededby}{m}
+  {\tl_gset:Nn \g_mlody_report_superseded_by_tl {#1}}
+\NewDocumentCommand{\mainfile}{m}
+  {\tl_gset:Nx \g_mlody_report_main_file_tl {#1}}
+\NewDocumentCommand{\lastedit}{m}
+  {\tl_gset:Nn \g_mlody_report_last_edit_tl {#1}}
+\NewDocumentCommand{\gitcommit}{m}
+  {\tl_gset:Nn \g_mlody_report_git_commit_tl {#1}}
+
+\cs_new_protected:Npn \mlody_report_set_status:n #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_trim_spaces:N \l_tmpa_tl
+    \tl_if_blank:VTF \l_tmpa_tl
+      {\tl_gclear:N \g_mlody_report_status_tl}
+      {
+        \clist_if_in:NVTF \c_mlody_report_status_clist \l_tmpa_tl
+          {\tl_gset_eq:NN \g_mlody_report_status_tl \l_tmpa_tl}
+          {
+            \ClassError{mlody-report}
+              {Unknown~status~`\tl_use:N \l_tmpa_tl'}
+              {
+                Use~Draft,~Active,~Accepted,~Provisional,~Deferred,~
+                Rejected,~Withdrawn,~Final,~or~Superseded.
+              }
+          }
+      }
+  }
+\NewDocumentCommand{\status}{m}{\mlody_report_set_status:n {#1}}
+
+\cs_new_protected:Npn \mlody_report_resolve_metadata:
+  {
+    \directlua{
+      mlody_report_resolve_automatic_metadata(
+        "\luaescapestring{\tl_to_str:N \g_mlody_report_main_file_tl}",
+        "\luaescapestring{\tl_to_str:N \g_mlody_report_git_commit_tl}"
+      )
+    }
+    \tl_gset:No \g_mlody_report_resolved_main_file_tl
+      {\mlodyreportautomainfile}
+    \tl_if_eq:NnTF \g_mlody_report_last_edit_tl {auto}
+      {
+        \tl_gset:No \g_mlody_report_resolved_last_edit_tl
+          {\mlodyreportautolastedit}
+      }
+      {
+        \tl_gset_eq:NN
+          \g_mlody_report_resolved_last_edit_tl
+          \g_mlody_report_last_edit_tl
+      }
+    \tl_if_eq:NnTF \g_mlody_report_git_commit_tl {auto}
+      {
+        \tl_gset:No \g_mlody_report_resolved_git_commit_tl
+          {\mlodyreportautogitcommit}
+      }
+      {
+        \tl_gset_eq:NN
+          \g_mlody_report_resolved_git_commit_tl
+          \g_mlody_report_git_commit_tl
+      }
+  }
+\ExplSyntaxOff
+
+\endinput
