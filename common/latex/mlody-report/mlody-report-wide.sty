@@ -1,0 +1,24 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-report-wide}[2026/07/29 MLody report wide-page content]
+
+\RequirePackage{xparse}
+
+\newif\ifmlodyreportwidepageswaswide
+
+% Large report elements such as long tables need Kaobook's wide geometry, not
+% a float: floats cannot break across pages.  Remember the surrounding layout
+% so the environment is also safe in an already-wide document.
+\NewDocumentEnvironment{mlodyreportwidepages}{}{%
+  \IfWideLayout
+    {\global\mlodyreportwidepageswaswidetrue}
+    {\global\mlodyreportwidepageswaswidefalse}%
+  \pagelayout{wide}%
+}{%
+  \ifmlodyreportwidepageswaswide
+    \pagelayout{wide}%
+  \else
+    \pagelayout{margin}%
+  \fi
+}
+
+\endinput

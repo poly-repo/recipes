@@ -57,6 +57,7 @@
 % Reports have no chapter layer, so number sections directly from 1.
 \RedeclareSectionCommand[counterwithout=chapter]{section}
 \RequirePackage{mlody-code}
+\RequirePackage{mlody-report-wide}
 \RequirePackage{mlody-report-metadata}
 \RequirePackage{mlody-report-title}
 

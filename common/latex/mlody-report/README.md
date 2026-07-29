@@ -47,6 +47,39 @@ another source, as in an Org export. Generated TeX should use
 The class accepts `mode=auto|print|online`; other options are forwarded to
 Kaobook.
 
+## Wide tables and other large elements
+
+`mlody-report` provides `mlodyreportwidepages` for content that must use
+Kaobook's wide geometry while retaining page breaks:
+
+```tex
+\begin{mlodyreportwidepages}
+\begin{longtable}{p{0.3\linewidth}p{0.6\linewidth}}
+...
+\end{longtable}
+\end{mlodyreportwidepages}
+```
+
+The MLody Org report backend emits this environment when a table opts in with
+the `wide` LaTeX attribute. Column widths remain explicit so cell text reflows
+predictably:
+
+```org
+#+ATTR_LATEX: :wide t :environment longtable :align p{0.3\linewidth}p{0.6\linewidth}
+| Key | Description |
+|-----+-------------|
+| ... | ...         |
+```
+
+The layout switch starts and ends on page boundaries. This is deliberate:
+Kaobook's `table*` and `widepar` mechanisms work for single-page material, but
+cannot safely preserve `longtable` page breaks.
+
+In NEO's Org export dispatcher, use `r p` to build a report PDF or `r o` to
+build and open it. Both commands enter the same staged Arara/LuaLaTeX path as
+the standard Org PDF action, including the repeated passes required by Minted
+and longtable pagination. `r l` emits LaTeX only and does not compile it.
+
 ## Smoke test
 
 From the repository root:
