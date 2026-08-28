@@ -1,0 +1,20 @@
+\documentclass[
+  mode=online,
+  chapter-banners=false,
+]{mlody-book}
+
+\addbibresource{chapter-bibliographies.bib}
+
+\begin{document}
+\mainmatter
+\chapter{First chapter}
+\section{First section}
+The alpha source is cited here\autocite{alpha}.
+
+\chapter{Second chapter}
+\section{Second section}
+The beta source is cited here\autocite{beta}.
+
+\backmatter
+\printbibliography[title={Global bibliography}]
+\end{document}

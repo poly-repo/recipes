@@ -11,9 +11,11 @@
 \edef\mlodybook@classpath{\@currpath}
 \def\mlodybook@mode{auto}
 \def\mlodybook@chapterbanners{auto}
+\def\mlodybook@chapterbibliographies{manual}
 \def\mlodybook@assetrootoption{auto}
 \def\mlodybook@modekey{mode}
 \def\mlodybook@chapterbannerskey{chapter-banners}
+\def\mlodybook@chapterbibliographieskey{chapter-bibliographies}
 \def\mlodybook@assetrootkey{asset-root}
 
 \def\mlodybook@splitoption#1=#2=#3\@nil{%
@@ -23,11 +25,13 @@
     \let\mlodybook@mode\mlodybook@optionvalue
   \else\ifx\mlodybook@optionkey\mlodybook@chapterbannerskey
     \let\mlodybook@chapterbanners\mlodybook@optionvalue
+  \else\ifx\mlodybook@optionkey\mlodybook@chapterbibliographieskey
+    \let\mlodybook@chapterbibliographies\mlodybook@optionvalue
   \else\ifx\mlodybook@optionkey\mlodybook@assetrootkey
     \let\mlodybook@assetrootoption\mlodybook@optionvalue
   \else
     \PassOptionsToClass{\CurrentOption}{kaobook}%
-  \fi\fi\fi
+  \fi\fi\fi\fi
 }
 
 \DeclareOption*{%
@@ -92,6 +96,18 @@
 \RequirePackage{kaobiblio}
 \RequirePackage{kaotheorems}
 \RequirePackage{kaorefs}
+\makeatletter
+\def\mlodybook@manual{manual}
+\def\mlodybook@automatic{automatic}
+\ifx\mlodybook@chapterbibliographies\mlodybook@automatic
+  \RequirePackage{mlody-book-bibliography}
+\else\ifx\mlodybook@chapterbibliographies\mlodybook@manual
+\else
+  \ClassError{mlody-book}
+    {Unknown chapter-bibliographies value `\mlodybook@chapterbibliographies'}
+    {Use chapter-bibliographies=manual or chapter-bibliographies=automatic.}
+\fi\fi
+\makeatother
 \RequirePackage{subcaption}
 \RequirePackage{framed}
 \RequirePackage{float}

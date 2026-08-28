@@ -1,0 +1,62 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mlody-book-bibliography}[2026/08/27 Automatic chapter bibliographies]
+
+\RequirePackage{xparse}
+
+\makeatletter
+\newif\ifmlodybookchapterbibliographyactive
+\mlodybookchapterbibliographyactivefalse
+
+\newcommand{\mlodybookfinishchapterbibliography}{%
+  \ifmlodybookchapterbibliographyactive
+    \printbibliography[heading=subbibliography,title={References}]%
+    \global\mlodybookchapterbibliographyactivefalse
+    \endrefsection
+  \fi
+}
+
+\newcommand{\mlodybookstartchapterbibliography}{%
+  \mlodybookfinishchapterbibliography
+  \refsection
+  \global\mlodybookchapterbibliographyactivetrue
+}
+
+% KOMA-Script's live chapter command has the public star/optional/mandatory
+% shape. Save and delegate to that command so its extended optional argument
+% and Kaobook's chapter formatting remain authoritative.
+\newcommand{\mlodybookinstallchapterbibliographywrapper}{%
+  \let\mlodybookchapter\chapter
+  \RenewDocumentCommand\chapter{s o m}{%
+    \IfBooleanTF{##1}{%
+      \mlodybookfinishchapterbibliography
+      \mlodybookchapter*{##3}%
+    }{%
+      \if@mainmatter
+        \mlodybookstartchapterbibliography
+      \fi
+      \IfNoValueTF{##2}{%
+        \mlodybookchapter{##3}%
+      }{%
+        \mlodybookchapter[##2]{##3}%
+      }%
+    }%
+  }%
+}
+
+\mlodybookinstallchapterbibliographywrapper
+
+% Every Kaobook chapter style calls KOMA-Script's \RedeclareSectionCommand,
+% which recreates \chapter. Reinstall this wrapper after that lifecycle so it
+% composes with mlody-book-layout's chapterlinesformat hook.
+\AddToHook{cmd/setchapterstyle/after}{%
+  \mlodybookinstallchapterbibliographywrapper
+}
+
+% Finish while main-matter layout and page state are still active. The
+% end-document hook also closes target builds and documents with no backmatter.
+\AddToHook{cmd/frontmatter/before}{\mlodybookfinishchapterbibliography}
+\AddToHook{cmd/backmatter/before}{\mlodybookfinishchapterbibliography}
+\AddToHook{enddocument}{\mlodybookfinishchapterbibliography}
+\makeatother
+
+\endinput

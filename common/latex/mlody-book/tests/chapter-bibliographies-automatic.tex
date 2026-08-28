@@ -1,0 +1,29 @@
+\documentclass[
+  mode=online,
+  chapter-banners=false,
+  chapter-bibliographies=automatic,
+]{mlody-book}
+
+\addbibresource{chapter-bibliographies.bib}
+
+\begin{document}
+\frontmatter
+\chapter{Preface}
+This frontmatter chapter has no chapter bibliography.
+
+\mainmatter
+\chapter[First short title]{First chapter}
+\section{First section}
+Only the alpha source is cited here\autocite{alpha}.
+
+\chapter*{Interlude}
+This starred chapter closes the first bibliography and opens no new one.
+
+\chapter{Second chapter}
+\section{Second section}
+Only the beta source is cited here\autocite{beta}.
+
+\backmatter
+\chapter*{Afterword}
+The final chapter bibliography must precede this heading.
+\end{document}
