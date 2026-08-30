@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{mlody-code}[2026/07/24 Reusable MLody code listings]
+\ProvidesPackage{mlody-code}[2026/08/29 Reusable MLody code listings]
 
 \RequirePackage{minted}
 
@@ -10,6 +10,12 @@
   tabsize=4
 }
 
+\newcommand{\mlodycodefontfeatures}{%
+  \ifdefined\addfontfeatures
+    \addfontfeatures{Contextuals=NoAlternate}%
+  \fi
+}
+
 \newminted[starlark]{python}{
   frame=lines,
   rulecolor=\color{lightgray},
@@ -17,6 +23,33 @@
   xrightmargin=25pt,
   framesep=3mm,
   linenos
+}
+
+% The Haskell lexer already understands MLody's comments, strings, and
+% operators.  Minted's extra-keyword filter supplies the declaration and
+% section vocabulary that distinguishes Haskell-era .mlody sources.  It
+% styles `::' and `<-' as whole operator tokens; contextual alternates are
+% disabled so copied/extracted text remains exact ASCII.
+\newminted[mlody-src]{haskell}{
+  frame=lines,
+  rulecolor=\color{lightgray},
+  xleftmargin=25pt,
+  xrightmargin=25pt,
+  framesep=3mm,
+  linenos,
+  formatcom=\mlodycodefontfeatures,
+  extrakeywords={
+    module,import,from,as,
+    type,value,task,action,config,configs,
+    executor,representation,unit_class,unit,layout,location,
+    inputs,outputs,implementation,builder,
+    where,base,kind,source,carrier,freshness,equivalency,
+    group,constraint,default,
+    shell,bazel,sql,run,build,test,script,query,target,command,workspace,
+    canonical,validate,predicate,
+    length,mass,time,electric_current,temperature,amount,luminous_intensity
+  },
+  extrakeywordsconstant={true,false,none}
 }
 
 \endinput
