@@ -190,13 +190,15 @@ local function mlody_command_haskell_root_path(workspace_root, root)
   )
 end
 
-local function mlody_command_cache_key(backend, runtime_root, root, steps)
+local function mlody_command_cache_key(
+    backend, runtime_root, root, steps, show_load_summary)
   local hash = 2166136261
   local backend_signature = backend == "haskell"
     and "cabal-run-v0-latex-output-v6"
     or "bazel-python-cli-v1"
   for _, value in ipairs({
     backend, backend_signature, runtime_root, root,
+    show_load_summary and "load-summary=show" or "load-summary=hide",
   }) do
     hash = mlody_command_hash_update(hash, value)
     hash = mlody_command_hash_update(hash, "\0")
@@ -245,7 +247,7 @@ local function mlody_command_python_invocation(workspace, command)
     .. mlody_command_shell_quote(workspace) .. " " .. command
 end
 
-local function mlody_command_haskell_invocation(root, steps)
+local function mlody_command_haskell_invocation(root, steps, show_load_summary)
   local parts = {
     "cabal run -v0 omega-mlody-repl --",
     "--root " .. mlody_command_shell_quote(root),
@@ -262,6 +264,9 @@ local function mlody_command_haskell_invocation(root, steps)
   if #steps > 1 then
     parts[#parts + 1] = "--command-boundaries"
   end
+  if show_load_summary then
+    parts[#parts + 1] = "--root-summary"
+  end
   parts[#parts + 1] = "--no-banner"
   parts[#parts + 1] = "--no-history"
   parts[#parts + 1] = "--output latex"
@@ -269,9 +274,10 @@ local function mlody_command_haskell_invocation(root, steps)
   return table.concat(parts, " ")
 end
 
-local function mlody_command_run(backend, runtime_root, root, steps)
+local function mlody_command_run(
+    backend, runtime_root, root, steps, show_load_summary)
   local invocation = backend == "haskell"
-    and mlody_command_haskell_invocation(root, steps)
+    and mlody_command_haskell_invocation(root, steps, show_load_summary)
     or mlody_command_python_invocation(root, steps[1].value)
   local shell_command = table.concat({
     "cd " .. mlody_command_shell_quote(runtime_root),
@@ -308,7 +314,8 @@ local function mlody_command_split_output(output, expected_count)
   return segments
 end
 
-function mlody_prepare_steps(backend, workspace_root, root, steps)
+function mlody_prepare_steps(
+    backend, workspace_root, root, steps, show_load_summary)
   mlody_command_require_configuration()
   if #steps == 0 then
     error("at least one MLody session step is required")
@@ -320,7 +327,9 @@ function mlody_prepare_steps(backend, workspace_root, root, steps)
   local runtime_root = backend == "haskell"
     and mlody_command_absolute_path(workspace_root)
     or mlody_command_repo_root
-  local cache_key = mlody_command_cache_key(backend, runtime_root, root, steps)
+  local cache_key = mlody_command_cache_key(
+    backend, runtime_root, root, steps, show_load_summary
+  )
   local command_path = mlody_command_path_join(
     mlody_command_cache_root, cache_key .. ".cmd.txt"
   )
@@ -333,14 +342,15 @@ function mlody_prepare_steps(backend, workspace_root, root, steps)
   mlody_command_ensure_dir(mlody_command_cache_root)
   local invocation = backend == "haskell"
     and ("cd " .. mlody_command_shell_quote(runtime_root)
-      .. " && " .. mlody_command_haskell_invocation(root, steps))
+      .. " && "
+      .. mlody_command_haskell_invocation(root, steps, show_load_summary))
     or ("mlody " .. steps[1].value)
   mlody_command_write_all(command_path, invocation)
   if not mlody_command_read_all(output_path)
       or not mlody_command_read_all(success_path) then
     os.remove(success_path)
     local output, ok, code, shell_command = mlody_command_run(
-      backend, runtime_root, root, steps
+      backend, runtime_root, root, steps, show_load_summary
     )
     mlody_command_write_all(output_path, output)
     if ok then
@@ -408,12 +418,14 @@ function mlody_prepare_steps(backend, workspace_root, root, steps)
   end
 end
 
-function mlody_prepare_command(backend, workspace_root, root, command)
+function mlody_prepare_command(
+    backend, workspace_root, root, command, show_load_summary)
   return mlody_prepare_steps(
     backend,
     workspace_root,
     root,
-    {{kind = "command", value = command}}
+    {{kind = "command", value = command}},
+    show_load_summary
   )
 end
 \end{luacode*}
@@ -435,6 +447,8 @@ end
 \tl_new:N \l_mlody_command_lua_steps_tl
 \seq_new:N \l_mlody_command_haskell_steps_seq
 \bool_new:N \l_mlody_command_haskell_session_active_bool
+\bool_new:N \l_mlody_command_show_load_summary_bool
+\bool_new:N \l_mlody_command_options_valid_bool
 
 \keys_define:nn {mlody/command}
   {
@@ -527,7 +541,9 @@ end
               "haskell",
               [==[\tl_to_str:N \l_mlody_command_workspace_root_tl]==],
               [==[\tl_to_str:N \l_mlody_command_root_tl]==],
-              \tl_use:N \l_mlody_command_lua_steps_tl
+              \tl_use:N \l_mlody_command_lua_steps_tl,
+              \bool_if:NTF \l_mlody_command_show_load_summary_bool
+                {true}{false}
             )
           }%
           \begin{mlodycommandlinebox}[title={MLody}]
@@ -554,7 +570,9 @@ end
           "haskell",
           [==[\tl_to_str:N \l_mlody_command_workspace_root_tl]==],
           [==[\tl_to_str:N \l_mlody_command_root_tl]==],
-          [====[\tl_to_str:N \l_mlody_command_body_tl]====]
+          [====[\tl_to_str:N \l_mlody_command_body_tl]====],
+          \bool_if:NTF \l_mlody_command_show_load_summary_bool
+            {true}{false}
         )
       }%
       \par
@@ -640,12 +658,11 @@ end
     \mlody_command_python_parse_and_render:
   }
 
-\cs_new_protected:Npn \mlody_command_haskell_resolve:nnn #1#2#3
+\cs_new_protected:Npn \mlody_command_haskell_resolve:nn #1#2
   {
-    \tl_clear:N \l_mlody_command_workspace_root_tl
-    \tl_set:Nn \l_mlody_command_root_tl {#2}
-    \tl_set:Nn \l_mlody_command_body_tl {#3}
-    \tl_if_blank:nTF {#1}
+    \tl_set:Nn \l_mlody_command_root_tl {#1}
+    \tl_set:Nn \l_mlody_command_body_tl {#2}
+    \tl_if_blank:VTF \l_mlody_command_workspace_root_tl
       {
         \tl_if_blank:VTF \g_mlody_default_workspace_root_tl
           {
@@ -660,16 +677,88 @@ end
           {\tl_set_eq:NN \l_mlody_command_workspace_root_tl
             \g_mlody_default_workspace_root_tl}
       }
-      {\tl_set:Nn \l_mlody_command_workspace_root_tl {#1}}
+      {}
+  }
+
+\cs_new_protected:Npn \mlody_command_options_reset:
+  {
+    \tl_clear:N \l_mlody_command_workspace_root_tl
+    \tl_set:Nn \l_mlody_source_dependency_mode_tl {none}
+    \bool_set_false:N \l_mlody_command_show_load_summary_bool
+    \bool_set_true:N \l_mlody_command_options_valid_bool
+  }
+
+\cs_new_protected:Npn \mlody_command_set_load_summary:n #1
+  {
+    \tl_set:Nn \l_mlody_command_item_tl {#1}
+    \tl_trim_spaces:N \l_mlody_command_item_tl
+    \str_case:VnF \l_mlody_command_item_tl
+      {
+        {hide}{\bool_set_false:N \l_mlody_command_show_load_summary_bool}
+        {show}{\bool_set_true:N \l_mlody_command_show_load_summary_bool}
+      }
+      {
+        \PackageError{mlody-command}
+          {Invalid~load-summary~value~`\tl_to_str:V \l_mlody_command_item_tl`}
+          {Use~load-summary=hide~or~load-summary=show.}
+        \bool_set_false:N \l_mlody_command_options_valid_bool
+      }
+  }
+
+\cs_new_protected:Npn \mlody_command_unknown_option:n #1
+  {
+    \PackageError{mlody-command}
+      {Unknown~MLody~option~`\l_keys_key_str`}
+      {
+        Use~workspace-root~or~load-summary~for~MLody~commands~and
+        \MessageBreak
+        sessions;~\string\mlodysource\space also~accepts~dependencies.
+      }
+    \bool_set_false:N \l_mlody_command_options_valid_bool
+  }
+
+\keys_define:nn {mlody/haskell}
+  {
+    workspace-root .tl_set:N = \l_mlody_command_workspace_root_tl,
+    load-summary .code:n = \mlody_command_set_load_summary:n {#1},
+    unknown .code:n = \mlody_command_unknown_option:n {#1},
+  }
+
+\keys_define:nn {mlody/source}
+  {
+    workspace-root .tl_set:N = \l_mlody_command_workspace_root_tl,
+    load-summary .code:n = \mlody_command_set_load_summary:n {#1},
+    dependencies .code:n = \mlody_source_set_dependency_mode:n {#1},
+    unknown .code:n = \mlody_command_unknown_option:n {#1},
+  }
+
+\cs_new_protected:Npn \mlody_command_parse_options:nn #1#2
+  {
+    \mlody_command_options_reset:
+    \tl_if_blank:nF {#2}
+      {
+        \tl_if_in:nnTF {#2} {=}
+          {\keys_set:nn {#1} {#2}}
+          {
+            \PackageWarning{mlody-command}
+              {Legacy~bare~workspace-root~option~used;~replace
+               \MessageBreak [#2]~with~[workspace-root=#2]}
+            \tl_set:Nn \l_mlody_command_workspace_root_tl {#2}
+          }
+      }
   }
 
 \NewDocumentCommand{\mlody_command_haskell_parse_and_render:}{O{}mm}
   {
-    \mlody_command_haskell_resolve:nnn {#1} {#2} {#3}
-    \seq_clear:N \l_mlody_command_haskell_steps_seq
-    \seq_put_right:Nn \l_mlody_command_haskell_steps_seq
-      {\mlody_command_haskell_step:nn {command} {#3}}
-    \mlody_command_render_haskell:
+    \mlody_command_parse_options:nn {mlody/haskell} {#1}
+    \bool_if:NT \l_mlody_command_options_valid_bool
+      {
+        \mlody_command_haskell_resolve:nn {#2} {#3}
+        \seq_clear:N \l_mlody_command_haskell_steps_seq
+        \seq_put_right:Nn \l_mlody_command_haskell_steps_seq
+          {\mlody_command_haskell_step:nn {command} {#3}}
+        \mlody_command_render_haskell:
+      }
     \group_end:
   }
 \cs_new_protected:Npn \mlody_command_haskell_begin:
@@ -679,42 +768,83 @@ end
     \mlody_command_haskell_parse_and_render:
   }
 
-\cs_new_protected:Npn \mlody_source_set_body:nn #1#2
+\cs_new_protected:Npn \mlody_source_set_dependency_mode:n #1
   {
     \tl_set:Nn \l_mlody_source_dependency_mode_tl {#1}
     \tl_trim_spaces:N \l_mlody_source_dependency_mode_tl
     \str_case:VnF \l_mlody_source_dependency_mode_tl
       {
-        {none}
-          {\tl_set:Nn \l_mlody_command_body_tl {:dump~source~#2}}
-        {significant}
-          {
-            \tl_set:Nn \l_mlody_command_body_tl
-              {:dump~source~--dependencies~significant~#2}
-          }
-        {all}
-          {
-            \tl_set:Nn \l_mlody_command_body_tl
-              {:dump~source~--dependencies~all~#2}
-          }
+        {none}{}
+        {significant}{}
+        {all}{}
       }
       {
         \PackageError{mlody-command}
           {Invalid~source~dependency~mode~`\tl_to_str:V \l_mlody_source_dependency_mode_tl`}
           {
-            Use~none,~significant,~or~all~as~the~second~optional
-            \MessageBreak
-            argument~to~\string\mlodysource.
+            Use~dependencies=none,~dependencies=significant,~or
+            \MessageBreak dependencies=all~in~\string\mlodysource's~option~list.
           }
-        \tl_clear:N \l_mlody_command_workspace_root_tl
+        \bool_set_false:N \l_mlody_command_options_valid_bool
       }
   }
 
-\NewDocumentCommand{\mlody_source_parse:}{O{}O{none}mm}
+\cs_new_protected:Npn \mlody_source_set_body:n #1
   {
-    \mlody_command_haskell_resolve:nnn {#1} {#3} {}
-    \mlody_source_set_body:nn {#2} {#4}
-    \mlody_source_render:
+    \tl_set:Nn \l_mlody_command_body_tl {:dump~source}
+    \tl_if_eq:NnT \l_mlody_source_dependency_mode_tl {significant}
+      {
+        \tl_put_right:Nn \l_mlody_command_body_tl
+          {~--dependencies~significant}
+      }
+    \tl_if_eq:NnT \l_mlody_source_dependency_mode_tl {all}
+      {
+        \tl_put_right:Nn \l_mlody_command_body_tl
+          {~--dependencies~all}
+      }
+    \tl_put_right:Nn \l_mlody_command_body_tl {~#1}
+  }
+
+\NewDocumentCommand{\mlody_source_parse:}{O{}omm}
+  {
+    \IfNoValueTF{#2}
+      {\mlody_command_parse_options:nn {mlody/source} {#1}}
+      {
+        \mlody_command_options_reset:
+        \tl_if_in:nnTF {#1} {=}
+          {
+            \PackageError{mlody-command}
+              {Cannot~mix~keyword~and~legacy~\string\mlodysource\space options}
+              {
+                Remove~the~legacy~second~optional~argument~and~add
+                \MessageBreak
+                dependencies=#2~to~the~first~keyword~list.
+              }
+            \bool_set_false:N \l_mlody_command_options_valid_bool
+          }
+          {
+            \tl_if_blank:nTF {#1}
+              {
+                \PackageWarning{mlody-command}
+                  {Legacy~positional~\string\mlodysource\space options~used;
+                   \MessageBreak replace~[][#2]~with~[dependencies=#2]}
+              }
+              {
+                \PackageWarning{mlody-command}
+                  {Legacy~positional~\string\mlodysource\space options~used;
+                   \MessageBreak replace~[#1][#2]~with
+                   [workspace-root=#1,dependencies=#2]}
+              }
+            \tl_set:Nn \l_mlody_command_workspace_root_tl {#1}
+            \mlody_source_set_dependency_mode:n {#2}
+          }
+      }
+    \bool_if:NT \l_mlody_command_options_valid_bool
+      {
+        \mlody_command_haskell_resolve:nn {#3} {}
+        \mlody_source_set_body:n {#4}
+        \mlody_source_render:
+      }
     \group_end:
   }
 
@@ -726,7 +856,11 @@ end
   }
 
 \NewDocumentCommand{\mlody_command_haskell_session_parse:}{O{}m}
-  {\mlody_command_haskell_resolve:nnn {#1} {#2} {}}
+  {
+    \mlody_command_parse_options:nn {mlody/haskell} {#1}
+    \bool_if:NT \l_mlody_command_options_valid_bool
+      {\mlody_command_haskell_resolve:nn {#2} {}}
+  }
 
 \cs_new_protected:Npn \mlody_command_haskell_session_begin:
   {
@@ -740,7 +874,8 @@ end
 \cs_new_protected:Npn \mlody_command_haskell_session_end:
   {
     \bool_set_false:N \l_mlody_command_haskell_session_active_bool
-    \mlody_command_render_haskell:
+    \bool_if:NT \l_mlody_command_options_valid_bool
+      {\mlody_command_render_haskell:}
     \group_end:
   }
 
