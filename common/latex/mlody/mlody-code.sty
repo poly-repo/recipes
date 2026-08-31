@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{mlody-code}[2026/08/29 Reusable MLody code listings]
+\ProvidesPackage{mlody-code}[2026/08/31 Reusable MLody code listings]
 
 \RequirePackage{minted}
 
@@ -15,6 +15,117 @@
     \addfontfeatures{Contextuals=NoAlternate}%
   \fi
 }
+
+% Pygments sees MLody's embedded shell scripts as Haskell and consequently
+% applies misleading token colours.  Keep the outer MLody syntax highlighted,
+% but render the body of `script = | ... |' as neutral source text.  Source
+% Code Pro is part of Omega's managed font set; consumers without it retain
+% their normal monospace font.
+\ifdefined\IfFontExistsTF
+  \IfFontExistsTF{Source Code Pro}
+    {\newfontfamily\mlodyscriptfont{Source Code Pro}[Scale=MatchLowercase]}
+    {\newcommand{\mlodyscriptfont}{\ttfamily}}
+\else
+  \newcommand{\mlodyscriptfont}{\ttfamily}
+\fi
+
+\makeatletter
+\newif\ifmlody@inscript
+\newif\ifmlody@previouswhitespace
+\newcount\mlody@scriptstage
+
+\def\mlody@whitespacetype{+w}
+\def\mlody@keywordtype{k}
+\def\mlody@operatortype{o}
+\def\mlody@scripttext{script}
+\def\mlody@equalstext{=}
+\def\mlody@pipetext{|}
+
+\newcommand{\mlody@renderneutral}[1]{%
+  {\mlodyscriptfont\color{black}#1}%
+}
+
+\newcommand{\mlody@codepyg}[2]{%
+  \def\mlody@currenttype{#1}%
+  \def\mlody@currenttext{#2}%
+  \ifmlody@inscript
+    \ifx\mlody@currenttype\mlody@whitespacetype
+      \ifx\mlody@currenttext\mlody@scriptindent
+        \mlody@savedpyg{#1}{#2}%
+      \else
+        \mlody@renderneutral{#2}%
+      \fi
+    \else\ifx\mlody@currenttype\mlody@operatortype
+      \ifx\mlody@currenttext\mlody@pipetext
+        \ifmlody@previouswhitespace
+          \ifx\mlody@previoustext\mlody@scriptindent
+            \global\mlody@inscriptfalse
+            \mlody@savedpyg{#1}{#2}%
+          \else
+            \mlody@renderneutral{#2}%
+          \fi
+        \else
+          \mlody@renderneutral{#2}%
+        \fi
+      \else
+        \mlody@renderneutral{#2}%
+      \fi
+    \else
+      \mlody@renderneutral{#2}%
+    \fi\fi
+  \else
+    \mlody@savedpyg{#1}{#2}%
+    \ifcase\mlody@scriptstage
+      \ifx\mlody@currenttype\mlody@keywordtype
+        \ifx\mlody@currenttext\mlody@scripttext
+          \mlody@scriptstage=1
+          \ifmlody@previouswhitespace
+            \global\let\mlody@scriptindent\mlody@previoustext
+          \else
+            \def\mlody@scriptindent{}%
+          \fi
+        \fi
+      \fi
+    \or
+      \ifx\mlody@currenttype\mlody@whitespacetype
+      \else
+        \ifx\mlody@currenttext\mlody@equalstext
+          \mlody@scriptstage=2
+        \else
+          \mlody@scriptstage=0
+        \fi
+      \fi
+    \or
+      \ifx\mlody@currenttype\mlody@whitespacetype
+      \else
+        \ifx\mlody@currenttype\mlody@operatortype
+          \ifx\mlody@currenttext\mlody@pipetext
+            \global\mlody@inscripttrue
+          \fi
+        \fi
+        \mlody@scriptstage=0
+      \fi
+    \fi
+  \fi
+  \ifx\mlody@currenttype\mlody@whitespacetype
+    \mlody@previouswhitespacetrue
+    \def\mlody@previoustext{#2}%
+  \else
+    \mlody@previouswhitespacefalse
+  \fi
+}
+
+\newcommand{\mlodycodeformat}{%
+  \mlodycodefontfeatures
+  \ifnum\value{FancyVerbLine}=1\relax
+    \global\mlody@inscriptfalse
+  \fi
+  \mlody@previouswhitespacefalse
+  \mlody@scriptstage=0
+  \let\mlody@savedpyg\PYG
+  \def\PYG##1##2{\mlody@codepyg{##1}{##2}}%
+}
+\makeatother
 
 \newminted[starlark]{python}{
   frame=lines,
@@ -37,7 +148,7 @@
   xrightmargin=25pt,
   framesep=3mm,
   linenos,
-  formatcom=\mlodycodefontfeatures,
+  formatcom=\mlodycodeformat,
   extrakeywords={
     module,import,from,as,
     type,value,task,action,config,configs,

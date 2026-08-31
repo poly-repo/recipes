@@ -1,0 +1,19 @@
+\documentclass{article}
+
+\usepackage{mlody-style}
+\usepackage{mlody-code}
+
+\begin{document}
+
+\begin{mlody-src}
+task piped_script where
+  action = shell where
+    implementation
+      script = |
+        printf 'mixed Case\n' | tr '[:lower:]' '[:upper:]'
+      |
+  outputs
+    rendered :: string
+\end{mlody-src}
+
+\end{document}

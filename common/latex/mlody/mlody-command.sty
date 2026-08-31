@@ -430,6 +430,7 @@ end
 \tl_new:N \l_mlody_command_workspace_root_tl
 \tl_new:N \l_mlody_command_root_tl
 \tl_new:N \l_mlody_command_body_tl
+\tl_new:N \l_mlody_source_dependency_mode_tl
 \tl_new:N \l_mlody_command_item_tl
 \tl_new:N \l_mlody_command_lua_steps_tl
 \seq_new:N \l_mlody_command_haskell_steps_seq
@@ -544,6 +545,23 @@ end
           \end{widepar}
           \par\medskip
         }
+    }
+  }
+
+\cs_new_protected:Npn \mlody_source_render:
+  {
+    \tl_if_blank:VTF \l_mlody_command_workspace_root_tl {} {
+      \mlody_command_configure_lua:
+      \directlua{
+        mlody_prepare_command(
+          "haskell",
+          [==[\tl_to_str:N \l_mlody_command_workspace_root_tl]==],
+          [==[\tl_to_str:N \l_mlody_command_root_tl]==],
+          [====[\tl_to_str:N \l_mlody_command_body_tl]====]
+        )
+      }%
+      \par
+      \input{\mlodycommandoutputpath}
     }
   }
 
@@ -662,6 +680,52 @@ end
     \group_begin:
     \mlody_command_set_special_catcodes:
     \mlody_command_haskell_parse_and_render:
+  }
+
+\cs_new_protected:Npn \mlody_source_set_body:nn #1#2
+  {
+    \tl_set:Nn \l_mlody_source_dependency_mode_tl {#1}
+    \tl_trim_spaces:N \l_mlody_source_dependency_mode_tl
+    \str_case:VnF \l_mlody_source_dependency_mode_tl
+      {
+        {none}
+          {\tl_set:Nn \l_mlody_command_body_tl {:dump~source~#2}}
+        {significant}
+          {
+            \tl_set:Nn \l_mlody_command_body_tl
+              {:dump~source~--dependencies~significant~#2}
+          }
+        {all}
+          {
+            \tl_set:Nn \l_mlody_command_body_tl
+              {:dump~source~--dependencies~all~#2}
+          }
+      }
+      {
+        \PackageError{mlody-command}
+          {Invalid~source~dependency~mode~`\tl_to_str:V \l_mlody_source_dependency_mode_tl`}
+          {
+            Use~none,~significant,~or~all~as~the~second~optional
+            \MessageBreak
+            argument~to~\string\mlodysource.
+          }
+        \tl_clear:N \l_mlody_command_workspace_root_tl
+      }
+  }
+
+\NewDocumentCommand{\mlody_source_parse:}{O{}O{none}mm}
+  {
+    \mlody_command_haskell_resolve:nnn {#1} {#3} {}
+    \mlody_source_set_body:nn {#2} {#4}
+    \mlody_source_render:
+    \group_end:
+  }
+
+\cs_new_protected:Npn \mlody_source_begin:
+  {
+    \group_begin:
+    \mlody_command_set_special_catcodes:
+    \mlody_source_parse:
   }
 
 \NewDocumentCommand{\mlody_command_haskell_session_parse:}{O{}m}
@@ -856,6 +920,8 @@ end
   {\mlody_command_python_begin:}
 \NewDocumentCommand{\mlodycommand}{}
   {\mlody_command_haskell_begin:}
+\NewDocumentCommand{\mlodysource}{}
+  {\mlody_source_begin:}
 \NewDocumentEnvironment{mlody-session}{}
   {\mlody_command_haskell_session_begin:}
   {\mlody_command_haskell_session_end:}
