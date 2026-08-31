@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{mlody-command}[2026/07/24 Render cached MLody command output]
+\ProvidesPackage{mlody-command}[2026/08/29 Render cached MLody command output]
 
 \RequirePackage{iftex}
 \ifLuaTeX\else
@@ -10,7 +10,7 @@
 \RequirePackage{mlody-style}
 \RequirePackage{luacode}
 \RequirePackage{needspace}
-\RequirePackage{fancyvrb}
+\RequirePackage{fvextra}
 \RequirePackage{xparse}
 
 \makeatletter
@@ -22,17 +22,42 @@ local ok_mlody_lfs, mlody_command_lfs = pcall(require, "lfs")
 local mlody_command_repo_root = nil
 local mlody_command_cache_root = nil
 local mlody_command_dependencies = {}
+local mlody_command_python_dependencies = {}
+local mlody_command_haskell_dependencies = {}
 local mlody_command_fingerprint_cache = {}
+local mlody_command_boundary_marker = string.char(30)
+  .. "mlody-repl-command-boundary-v1:6d1d7b8e-7e0f-4da9-a50e-2a5dc4ccfd44"
+  .. string.char(31)
 
 local function mlody_command_path_join(...)
-  local parts = {...}
-  return table.concat(parts, "/"):gsub("//+", "/")
+  return table.concat({...}, "/"):gsub("//+", "/")
+end
+
+local function mlody_command_normalize_path(path)
+  local absolute = path:sub(1, 1) == "/"
+  local segments = {}
+  for segment in path:gmatch("[^/]+") do
+    if segment == ".." then
+      if #segments > 0 then table.remove(segments) end
+    elseif segment ~= "." and segment ~= "" then
+      segments[#segments + 1] = segment
+    end
+  end
+  return (absolute and "/" or "") .. table.concat(segments, "/")
+end
+
+local function mlody_command_absolute_path(path)
+  if not ok_mlody_lfs then return path end
+  if path:sub(1, 1) == "/" then
+    return mlody_command_normalize_path(path)
+  end
+  return mlody_command_normalize_path(
+    mlody_command_path_join(mlody_command_lfs.currentdir(), path)
+  )
 end
 
 local function mlody_command_ensure_dir(path)
-  if mlody_command_lfs.attributes(path, "mode") == "directory" then
-    return
-  end
+  if mlody_command_lfs.attributes(path, "mode") == "directory" then return end
   local parent = path:match("^(.*)/[^/]+$")
   if parent and parent ~= "" and parent ~= path then
     mlody_command_ensure_dir(parent)
@@ -42,9 +67,7 @@ end
 
 local function mlody_command_read_all(path)
   local handle = io.open(path, "r")
-  if not handle then
-    return nil
-  end
+  if not handle then return nil end
   local content = handle:read("*a")
   handle:close()
   return content
@@ -52,9 +75,7 @@ end
 
 local function mlody_command_write_all(path, content)
   local handle, err = io.open(path, "w")
-  if not handle then
-    error(err)
-  end
+  if not handle then error(err) end
   handle:write(content)
   handle:close()
 end
@@ -82,10 +103,7 @@ end
 
 local function mlody_command_fingerprint_path(abs_path, rel_path)
   local cached = mlody_command_fingerprint_cache[abs_path]
-  if cached then
-    return cached
-  end
-
+  if cached then return cached end
   local segments = {}
   local function walk(path, rel)
     local attr = mlody_command_lfs.attributes(path)
@@ -95,8 +113,7 @@ local function mlody_command_fingerprint_path(abs_path, rel_path)
     end
     if attr.mode == "directory" then
       segments[#segments + 1] = table.concat(
-        {"dir", rel, tostring(attr.modification or 0)},
-        "\0"
+        {"dir", rel, tostring(attr.modification or 0)}, "\0"
       )
       local entries = {}
       for name in mlody_command_lfs.dir(path) do
@@ -111,33 +128,36 @@ local function mlody_command_fingerprint_path(abs_path, rel_path)
       end
       return
     end
-    segments[#segments + 1] = table.concat(
-      {
-        "file",
-        rel,
-        tostring(attr.modification or 0),
-        tostring(attr.size or 0),
-      },
-      "\0"
-    )
+    segments[#segments + 1] = table.concat({
+      "file", rel, tostring(attr.modification or 0), tostring(attr.size or 0),
+    }, "\0")
   end
-
   walk(abs_path, rel_path or "")
   local fingerprint = table.concat(segments, "\1")
   mlody_command_fingerprint_cache[abs_path] = fingerprint
   return fingerprint
 end
 
-function mlody_configure_command(repo_root, cache_root, dependencies)
-  mlody_command_repo_root = repo_root ~= "" and repo_root or nil
-  mlody_command_cache_root = cache_root ~= "" and cache_root or nil
-  mlody_command_dependencies = {}
+local function mlody_command_parse_dependencies(dependencies)
+  local result = {}
   for dependency in dependencies:gmatch("[^,]+") do
     local trimmed = dependency:match("^%s*(.-)%s*$")
-    if trimmed ~= "" then
-      mlody_command_dependencies[#mlody_command_dependencies + 1] = trimmed
-    end
+    if trimmed ~= "" then result[#result + 1] = trimmed end
   end
+  return result
+end
+
+function mlody_configure_command(repo_root, cache_root, dependencies,
+                                 python_dependencies, haskell_dependencies)
+  mlody_command_repo_root = repo_root ~= ""
+    and mlody_command_absolute_path(repo_root) or nil
+  mlody_command_cache_root = cache_root ~= ""
+    and mlody_command_absolute_path(cache_root) or nil
+  mlody_command_dependencies = mlody_command_parse_dependencies(dependencies)
+  mlody_command_python_dependencies =
+    mlody_command_parse_dependencies(python_dependencies)
+  mlody_command_haskell_dependencies =
+    mlody_command_parse_dependencies(haskell_dependencies)
 end
 
 local function mlody_command_require_configuration()
@@ -154,68 +174,178 @@ local function mlody_command_require_configuration()
   end
 end
 
-local function mlody_command_cache_key(sandbox, command)
-  local hash = 2166136261
-  local dependencies = {sandbox, command}
-  for _, dependency in ipairs(mlody_command_dependencies) do
-    dependencies[#dependencies + 1] = dependency
-  end
+local function mlody_command_backend_dependencies(backend)
+  local specific = backend == "haskell"
+    and mlody_command_haskell_dependencies
+    or mlody_command_python_dependencies
+  return #specific > 0 and specific or mlody_command_dependencies
+end
 
-  for _, dependency in ipairs(dependencies) do
-    hash = mlody_command_hash_update(hash, dependency)
+local function mlody_command_haskell_root_path(workspace_root, root)
+  if root:sub(1, 2) == "//" then
+    return mlody_command_path_join(workspace_root, root:sub(3))
+  end
+  return mlody_command_path_join(
+    workspace_root, "mlody/haskell/workspaces", root
+  )
+end
+
+local function mlody_command_cache_key(backend, runtime_root, root, steps)
+  local hash = 2166136261
+  local backend_signature = backend == "haskell"
+    and "cabal-run-v0-latex-output-v6"
+    or "bazel-python-cli-v1"
+  for _, value in ipairs({
+    backend, backend_signature, runtime_root, root,
+  }) do
+    hash = mlody_command_hash_update(hash, value)
     hash = mlody_command_hash_update(hash, "\0")
-    if dependency ~= command then
-      hash = mlody_command_hash_update(
-        hash,
-        mlody_command_fingerprint_path(
-          mlody_command_path_join(mlody_command_repo_root, dependency),
-          dependency
-        )
-      )
+  end
+  if backend == "python" then
+    hash = mlody_command_hash_update(hash, steps[1].value)
+    hash = mlody_command_hash_update(hash, "\0")
+  else
+    hash = mlody_command_hash_update(hash, #steps)
+    hash = mlody_command_hash_update(hash, "\0")
+    for _, step in ipairs(steps) do
+      hash = mlody_command_hash_update(hash, step.kind)
+      hash = mlody_command_hash_update(hash, "\0")
+      hash = mlody_command_hash_update(hash, step.value)
       hash = mlody_command_hash_update(hash, "\0")
     end
+  end
+  local fingerprint_paths = {}
+  if backend == "haskell" then
+    fingerprint_paths[#fingerprint_paths + 1] = {
+      mlody_command_haskell_root_path(runtime_root, root), root,
+    }
+  else
+    fingerprint_paths[#fingerprint_paths + 1] = {
+      mlody_command_path_join(runtime_root, root), root,
+    }
+  end
+  for _, dependency in ipairs(mlody_command_backend_dependencies(backend)) do
+    fingerprint_paths[#fingerprint_paths + 1] = {
+      mlody_command_path_join(runtime_root, dependency), dependency,
+    }
+  end
+  for _, dependency in ipairs(fingerprint_paths) do
+    hash = mlody_command_hash_update(hash, dependency[2])
+    hash = mlody_command_hash_update(hash, "\0")
+    hash = mlody_command_hash_update(
+      hash, mlody_command_fingerprint_path(dependency[1], dependency[2])
+    )
+    hash = mlody_command_hash_update(hash, "\0")
   end
   return string.format("%08x", hash)
 end
 
-local function mlody_command_run(sandbox, command)
-  local shell_command = table.concat({
-    "cd " .. mlody_command_shell_quote(mlody_command_repo_root),
-    "NO_COLOR=1 CLICOLOR=0",
-    "bazel run --config=silent //mlody/cli:mlody -- --workspace "
-      .. mlody_command_shell_quote(sandbox)
-      .. " "
-      .. command,
-  }, " && ")
+local function mlody_command_python_invocation(workspace, command)
+  return "bazel run --config=silent //mlody/cli:mlody -- --workspace "
+    .. mlody_command_shell_quote(workspace) .. " " .. command
+end
 
-  local handle = io.popen(shell_command .. " 2>&1", "r")
-  if not handle then
-    error("failed to launch command")
+local function mlody_command_haskell_invocation(root, steps)
+  local parts = {
+    "cabal run -v0 omega-mlody-repl --",
+    "--root " .. mlody_command_shell_quote(root),
+  }
+  for _, step in ipairs(steps) do
+    if step.kind == "command" then
+      parts[#parts + 1] = "--command " .. mlody_command_shell_quote(step.value)
+    elseif step.kind == "sleep" then
+      parts[#parts + 1] = "--sleep " .. step.value
+    else
+      error("unknown MLody Haskell session step: " .. tostring(step.kind))
+    end
   end
+  if #steps > 1 then
+    parts[#parts + 1] = "--command-boundaries"
+  end
+  parts[#parts + 1] = "--no-banner"
+  parts[#parts + 1] = "--no-history"
+  parts[#parts + 1] = "--output latex"
+  parts[#parts + 1] = "< /dev/null"
+  return table.concat(parts, " ")
+end
+
+local function mlody_command_run(backend, runtime_root, root, steps)
+  local invocation = backend == "haskell"
+    and mlody_command_haskell_invocation(root, steps)
+    or mlody_command_python_invocation(root, steps[1].value)
+  local shell_command = table.concat({
+    "cd " .. mlody_command_shell_quote(runtime_root),
+    "NO_COLOR=1 CLICOLOR=0 " .. invocation,
+  }, " && ")
+  local handle = io.popen(shell_command .. " 2>&1", "r")
+  if not handle then error("failed to launch command") end
   local output = handle:read("*a") or ""
   local ok, _, code = handle:close()
   return mlody_command_strip_ansi(output), ok, code or 0, shell_command
 end
 
-function mlody_prepare_command(sandbox, command)
+local function mlody_command_split_output(output, expected_count)
+  if expected_count == 1 then return {output} end
+  local segments = {}
+  local current = {}
+  for line in (output .. "\n"):gmatch("(.-)\n") do
+    if line == mlody_command_boundary_marker then
+      segments[#segments + 1] = table.concat(current, "\n")
+      current = {}
+    else
+      current[#current + 1] = line
+    end
+  end
+  segments[#segments + 1] = table.concat(current, "\n")
+  if #segments ~= expected_count then
+    error(table.concat({
+      "MLody command-boundary protocol mismatch: expected ",
+      tostring(expected_count),
+      " transcript segments, received ",
+      tostring(#segments),
+    }))
+  end
+  return segments
+end
+
+function mlody_prepare_steps(backend, workspace_root, root, steps)
   mlody_command_require_configuration()
-  local cache_key = mlody_command_cache_key(sandbox, command)
+  if #steps == 0 then
+    error("at least one MLody session step is required")
+  end
+  if backend == "python"
+      and (#steps ~= 1 or steps[1].kind ~= "command") then
+    error("the Python backend accepts exactly one command")
+  end
+  local runtime_root = backend == "haskell"
+    and mlody_command_absolute_path(workspace_root)
+    or mlody_command_repo_root
+  local cache_key = mlody_command_cache_key(backend, runtime_root, root, steps)
   local command_path = mlody_command_path_join(
-    mlody_command_cache_root,
-    cache_key .. ".cmd.txt"
+    mlody_command_cache_root, cache_key .. ".cmd.txt"
   )
   local output_path = mlody_command_path_join(
-    mlody_command_cache_root,
-    cache_key .. ".txt"
+    mlody_command_cache_root, cache_key .. ".txt"
   )
-
+  local success_path = mlody_command_path_join(
+    mlody_command_cache_root, cache_key .. ".ok"
+  )
   mlody_command_ensure_dir(mlody_command_cache_root)
-  mlody_command_write_all(command_path, "mlody " .. command)
-
-  if not mlody_command_read_all(output_path) then
-    local output, ok, code, shell_command = mlody_command_run(sandbox, command)
+  local invocation = backend == "haskell"
+    and ("cd " .. mlody_command_shell_quote(runtime_root)
+      .. " && " .. mlody_command_haskell_invocation(root, steps))
+    or ("mlody " .. steps[1].value)
+  mlody_command_write_all(command_path, invocation)
+  if not mlody_command_read_all(output_path)
+      or not mlody_command_read_all(success_path) then
+    os.remove(success_path)
+    local output, ok, code, shell_command = mlody_command_run(
+      backend, runtime_root, root, steps
+    )
     mlody_command_write_all(output_path, output)
-    if not ok then
+    if ok then
+      mlody_command_write_all(success_path, "ok\n")
+    else
       tex.error("mlody command failed", {
         "Command: " .. shell_command,
         "Exit code: " .. tostring(code),
@@ -223,9 +353,68 @@ function mlody_prepare_command(sandbox, command)
       })
     end
   end
-
+  local output = mlody_command_read_all(output_path) or ""
+  local segments = backend == "haskell"
+    and mlody_command_split_output(output, #steps)
+    or {output}
+  local segment_paths = {}
+  for index, segment in ipairs(segments) do
+    local segment_path = #segments == 1
+      and output_path
+      or mlody_command_path_join(
+        mlody_command_cache_root,
+        cache_key .. string.format(".part-%03d.txt", index)
+      )
+    if #segments > 1 then
+      mlody_command_write_all(segment_path, segment)
+    end
+    segment_paths[index] = segment_path
+  end
   tex.sprint("\\gdef\\mlodycommandpath{" .. command_path .. "}")
   tex.sprint("\\gdef\\mlodycommandoutputpath{" .. output_path .. "}")
+  tex.sprint("\\gdef\\mlodycommandoutputcount{" .. #segment_paths .. "}")
+  for index, segment_path in ipairs(segment_paths) do
+    tex.sprint(
+      "\\expandafter\\gdef\\csname mlodycommandoutputpath@"
+        .. index
+        .. "\\endcsname{"
+        .. segment_path
+        .. "}"
+    )
+    if backend == "haskell" then
+      local step = steps[index]
+      tex.sprint(
+        "\\expandafter\\gdef\\csname mlodycommandstepkind@"
+          .. index
+          .. "\\endcsname{"
+          .. step.kind
+          .. "}"
+      )
+      if step.kind == "command" then
+        local step_path = mlody_command_path_join(
+          mlody_command_cache_root,
+          cache_key .. string.format(".step-%03d.txt", index)
+        )
+        mlody_command_write_all(step_path, step.value)
+        tex.sprint(
+          "\\expandafter\\gdef\\csname mlodycommandsteppath@"
+            .. index
+            .. "\\endcsname{"
+            .. step_path
+            .. "}"
+        )
+      end
+    end
+  end
+end
+
+function mlody_prepare_command(backend, workspace_root, root, command)
+  return mlody_prepare_steps(
+    backend,
+    workspace_root,
+    root,
+    {{kind = "command", value = command}}
+  )
 end
 \end{luacode*}
 
@@ -233,29 +422,154 @@ end
 \tl_new:N \g_mlody_command_repo_root_tl
 \tl_new:N \g_mlody_command_cache_root_tl
 \tl_new:N \g_mlody_command_dependencies_tl
+\tl_new:N \g_mlody_command_python_dependencies_tl
+\tl_new:N \g_mlody_command_haskell_dependencies_tl
 \tl_new:N \g_mlody_default_workspace_tl
+\tl_new:N \g_mlody_default_workspace_root_tl
 \tl_new:N \l_mlody_command_workspace_tl
+\tl_new:N \l_mlody_command_workspace_root_tl
+\tl_new:N \l_mlody_command_root_tl
 \tl_new:N \l_mlody_command_body_tl
+\tl_new:N \l_mlody_command_item_tl
+\tl_new:N \l_mlody_command_lua_steps_tl
+\seq_new:N \l_mlody_command_haskell_steps_seq
+\bool_new:N \l_mlody_command_haskell_session_active_bool
 
 \keys_define:nn {mlody/command}
   {
     repo-root .tl_gset:N = \g_mlody_command_repo_root_tl,
     cache-root .tl_gset:N = \g_mlody_command_cache_root_tl,
     dependencies .tl_gset:N = \g_mlody_command_dependencies_tl,
+    python-dependencies .tl_gset:N =
+      \g_mlody_command_python_dependencies_tl,
+    haskell-dependencies .tl_gset:N =
+      \g_mlody_command_haskell_dependencies_tl,
   }
 
 \NewDocumentCommand{\mlodycommandsetup}{m}
   {\keys_set:nn {mlody/command} {#1}}
-
 \NewDocumentCommand{\defaultworkspace}{m}
   {\tl_gset:Nn \g_mlody_default_workspace_tl {#1}}
+\NewDocumentCommand{\defaultworkspaceroot}{m}
+  {\tl_gset:Nn \g_mlody_default_workspace_root_tl {#1}}
 
-\cs_new_protected:Npn \mlody_clear_default_workspace:
-  {\tl_gclear:N \g_mlody_default_workspace_tl}
+\cs_new_protected:Npn \mlody_clear_command_defaults:
+  {
+    \tl_gclear:N \g_mlody_default_workspace_tl
+    \tl_gclear:N \g_mlody_default_workspace_root_tl
+  }
+\AddToHook{cmd/chapter/before}{\mlody_clear_command_defaults:}
 
-\AddToHook{cmd/chapter/before}{\mlody_clear_default_workspace:}
+\cs_new_protected:Npn \mlody_command_configure_lua:
+  {
+    \directlua{
+      mlody_configure_command(
+        [==[\tl_to_str:N \g_mlody_command_repo_root_tl]==],
+        [==[\tl_to_str:N \g_mlody_command_cache_root_tl]==],
+        [==[\tl_to_str:N \g_mlody_command_dependencies_tl]==],
+        [==[\tl_to_str:N \g_mlody_command_python_dependencies_tl]==],
+        [==[\tl_to_str:N \g_mlody_command_haskell_dependencies_tl]==]
+      )
+    }
+  }
 
-\cs_new_protected:Npn \mlody_command_resolve:nnn #1#2#3
+\cs_new_protected:Npn \mlody_command_render_python:
+  {
+    \tl_if_blank:VTF \l_mlody_command_workspace_tl {} {
+      \par\medskip
+      \Needspace*{\mlodycommandkeepwithoutputspace}
+      \begin{widepar}
+      \mlody_command_configure_lua:
+      \directlua{
+        mlody_prepare_command(
+          "python",
+          [==[\tl_to_str:N \g_mlody_command_repo_root_tl]==],
+          [==[\tl_to_str:N \l_mlody_command_workspace_tl]==],
+          [==[\tl_to_str:N \l_mlody_command_body_tl]==]
+        )
+      }%
+      \begin{mlodycommandlinebox}[
+        title={mlody~\tl_to_str:N \l_mlody_command_body_tl}
+      ]
+        \VerbatimInput[fontsize=\footnotesize,breaklines=true]
+          {\mlodycommandoutputpath}
+      \end{mlodycommandlinebox}
+      \par\smallskip
+      \end{widepar}
+      \par\medskip
+    }
+  }
+
+\cs_new_protected:Npn \mlody_command_render_haskell:
+  {
+    \tl_if_blank:VTF \l_mlody_command_workspace_root_tl {} {
+      \seq_if_empty:NTF \l_mlody_command_haskell_steps_seq
+        {
+          \PackageError{mlody-command}
+            {No~Haskell~REPL~session~steps~configured}
+            {
+              Add~at~least~one~\string\mlodyreplcommand\{...\}~or
+              \MessageBreak
+              \string\mlodysleep\{...\}~to~the~session.
+            }
+        }
+        {
+          \tl_set:Nx \l_mlody_command_lua_steps_tl {\c_left_brace_str}
+          \seq_map_inline:Nn \l_mlody_command_haskell_steps_seq {##1}
+          \tl_put_right:Nx \l_mlody_command_lua_steps_tl {\c_right_brace_str}
+          \par\medskip
+          \Needspace*{\mlodycommandkeepwithoutputspace}
+          \begin{widepar}
+          \mlody_command_configure_lua:
+          \directlua{
+            mlody_prepare_steps(
+              "haskell",
+              [==[\tl_to_str:N \l_mlody_command_workspace_root_tl]==],
+              [==[\tl_to_str:N \l_mlody_command_root_tl]==],
+              \tl_use:N \l_mlody_command_lua_steps_tl
+            )
+          }%
+          \begin{mlodycommandlinebox}[title={MLody}]
+            \VerbatimInput[fontsize=\footnotesize,breaklines=true]
+              {\mlodycommandpath}
+            \mlody_command_render_main_divider:
+            \int_step_inline:nn {\mlodycommandoutputcount}
+              {
+                \mlody_command_render_step_divider:n {##1}
+                \mlody_command_render_step_header:n {##1}
+                \input{\use:c {mlodycommandoutputpath@##1}}
+              }
+          \end{mlodycommandlinebox}
+          \par\smallskip
+          \end{widepar}
+          \par\medskip
+        }
+    }
+  }
+
+\cs_new_protected:Npn \mlody_command_set_special_catcodes:
+  {
+    \char_set_catcode_other:N \_
+    \char_set_catcode_other:N \#
+    \char_set_catcode_other:N \%
+    \char_set_catcode_other:N \&
+    \char_set_catcode_other:N \^
+    \char_set_catcode_other:N \$
+    \char_set_catcode_other:N \~
+  }
+
+\cs_new_protected:Npn \mlody_command_haskell_step:nn #1#2
+  {
+    \tl_put_right:Nx \l_mlody_command_lua_steps_tl
+      {
+        {
+          kind=[==[\tl_to_str:n {#1}]==],
+          value=[====[\tl_to_str:n {#2}]====]
+        },
+      }
+  }
+
+\cs_new_protected:Npn \mlody_command_python_resolve:nnn #1#2#3
   {
     \tl_clear:N \l_mlody_command_workspace_tl
     \tl_clear:N \l_mlody_command_body_tl
@@ -274,11 +588,8 @@ end
                     or~pass~an~explicit~workspace~override.
                   }
               }
-              {
-                \tl_set_eq:NN
-                  \l_mlody_command_workspace_tl
-                  \g_mlody_default_workspace_tl
-              }
+              {\tl_set_eq:NN \l_mlody_command_workspace_tl
+                \g_mlody_default_workspace_tl}
           }
           {\tl_set:Nn \l_mlody_command_workspace_tl {#1}}
       }
@@ -292,82 +603,271 @@ end
             \PackageError{mlody-command}
               {Ambiguous~MLody~command~arguments}
               {
-                Use~\string\mlodycommand[workspace]\string{command\string}
+                Use~\string\mlodycommandPython[workspace]\string{command\string}
                 \MessageBreak
-                or~\string\mlodycommand\string{workspace\string}\string{command\string},
-                \MessageBreak
-                not~both.
+                or~\string\mlodycommandPython\string{workspace\string}\string{command\string},
+                \MessageBreak not~both.
               }
           }
       }
   }
 
-\cs_new_protected:Npn \mlody_command_render:
+\NewDocumentCommand{\mlody_command_python_parse_and_render:}{O{}mg}
   {
-    \tl_if_blank:VTF \l_mlody_command_workspace_tl
-      {}
-      {
-        \par\medskip
-        \Needspace*{\mlodycommandkeepwithoutputspace}
-        \begin{widepar}
-        \directlua{
-          mlody_configure_command(
-            [==[\tl_to_str:N \g_mlody_command_repo_root_tl]==],
-            [==[\tl_to_str:N \g_mlody_command_cache_root_tl]==],
-            [==[\tl_to_str:N \g_mlody_command_dependencies_tl]==]
-          )
-          mlody_prepare_command(
-            [==[\tl_to_str:N \l_mlody_command_workspace_tl]==],
-            [==[\tl_to_str:N \l_mlody_command_body_tl]==]
-          )
-        }%
-        \begin{mlodycommandlinebox}[
-          title={mlody~\tl_to_str:N \l_mlody_command_body_tl}
-        ]
-          \VerbatimInput[fontsize=\footnotesize,breaklines=true]
-            {\mlodycommandoutputpath}
-        \end{mlodycommandlinebox}
-        \par\smallskip
-        \end{widepar}
-        \par\medskip
-      }
-  }
-
-\cs_new_protected:Npn \mlody_command_set_special_catcodes:
-  {
-    \char_set_catcode_other:N \_
-    \char_set_catcode_other:N \#
-    \char_set_catcode_other:N \%
-    \char_set_catcode_other:N \&
-    \char_set_catcode_other:N \^
-    \char_set_catcode_other:N \$
-    \char_set_catcode_other:N \~
-  }
-
-\NewDocumentCommand{\mlody_command_parse_and_render:}{O{}mg}
-  {
-    \mlody_command_resolve:nnn {#1} {#2} {#3}
-    \mlody_command_render:
+    \mlody_command_python_resolve:nnn {#1} {#2} {#3}
+    \mlody_command_render_python:
     \group_end:
   }
-
-\cs_new_protected:Npn \mlody_command_begin:
+\cs_new_protected:Npn \mlody_command_python_begin:
   {
     \group_begin:
     \mlody_command_set_special_catcodes:
-    \mlody_command_parse_and_render:
+    \mlody_command_python_parse_and_render:
   }
 
-\NewDocumentCommand{\mlodycommand}{}
-  {\mlody_command_begin:}
+\cs_new_protected:Npn \mlody_command_haskell_resolve:nnn #1#2#3
+  {
+    \tl_clear:N \l_mlody_command_workspace_root_tl
+    \tl_set:Nn \l_mlody_command_root_tl {#2}
+    \tl_set:Nn \l_mlody_command_body_tl {#3}
+    \tl_if_blank:nTF {#1}
+      {
+        \tl_if_blank:VTF \g_mlody_default_workspace_root_tl
+          {
+            \PackageError{mlody-command}
+              {No~default~workspace~root~configured~for~this~MLody~command}
+              {
+                Each~chapter~starts~with~an~empty~default~workspace~root.\MessageBreak
+                Use~\string\defaultworkspaceroot\{...\}~in~this~chapter~before~the~command,\MessageBreak
+                or~pass~an~optional~workspace-root~override.
+              }
+          }
+          {\tl_set_eq:NN \l_mlody_command_workspace_root_tl
+            \g_mlody_default_workspace_root_tl}
+      }
+      {\tl_set:Nn \l_mlody_command_workspace_root_tl {#1}}
+  }
 
+\NewDocumentCommand{\mlody_command_haskell_parse_and_render:}{O{}mm}
+  {
+    \mlody_command_haskell_resolve:nnn {#1} {#2} {#3}
+    \seq_clear:N \l_mlody_command_haskell_steps_seq
+    \seq_put_right:Nn \l_mlody_command_haskell_steps_seq
+      {\mlody_command_haskell_step:nn {command} {#3}}
+    \mlody_command_render_haskell:
+    \group_end:
+  }
+\cs_new_protected:Npn \mlody_command_haskell_begin:
+  {
+    \group_begin:
+    \mlody_command_set_special_catcodes:
+    \mlody_command_haskell_parse_and_render:
+  }
+
+\NewDocumentCommand{\mlody_command_haskell_session_parse:}{O{}m}
+  {\mlody_command_haskell_resolve:nnn {#1} {#2} {}}
+
+\cs_new_protected:Npn \mlody_command_haskell_session_begin:
+  {
+    \group_begin:
+    \mlody_command_set_special_catcodes:
+    \seq_clear:N \l_mlody_command_haskell_steps_seq
+    \bool_set_true:N \l_mlody_command_haskell_session_active_bool
+    \mlody_command_haskell_session_parse:
+  }
+
+\cs_new_protected:Npn \mlody_command_haskell_session_end:
+  {
+    \bool_set_false:N \l_mlody_command_haskell_session_active_bool
+    \mlody_command_render_haskell:
+    \group_end:
+  }
+
+\NewDocumentCommand{\mlodyreplcommand}{m}
+  {
+    \bool_if:NTF \l_mlody_command_haskell_session_active_bool
+      {
+        \tl_if_blank:nTF {#1}
+          {
+            \PackageError{mlody-command}
+              {Empty~Haskell~REPL~command}
+              {Give~\string\mlodyreplcommand\{...\}~a~command~to~run.}
+          }
+          {
+            \seq_put_right:Nn \l_mlody_command_haskell_steps_seq
+              {\mlody_command_haskell_step:nn {command} {#1}}
+          }
+      }
+      {
+        \PackageError{mlody-command}
+          {\string\mlodyreplcommand~used~outside~mlody-session}
+          {Place~Haskell~REPL~command~items~inside~a~mlody-session~environment.}
+      }
+  }
+
+\cs_generate_variant:Nn \regex_match:nnTF {nV}
+
+\NewDocumentCommand{\mlodysleep}{m}
+  {
+    \bool_if:NTF \l_mlody_command_haskell_session_active_bool
+      {
+        \tl_set:Nn \l_mlody_command_item_tl {#1}
+        \tl_trim_spaces:N \l_mlody_command_item_tl
+        \regex_match:nVTF {\A [0-9]+ \Z} \l_mlody_command_item_tl
+          {
+            \seq_put_right:Nx \l_mlody_command_haskell_steps_seq
+              {
+                \exp_not:N \mlody_command_haskell_step:nn
+                  {sleep} {\tl_use:N \l_mlody_command_item_tl}
+              }
+          }
+          {
+            \PackageError{mlody-command}
+              {Invalid~Haskell~REPL~sleep~duration~`\tl_to_str:n {#1}`}
+              {
+                Give~\string\mlodysleep\{N\}~a~nonnegative~integer
+                \MessageBreak
+                number~of~virtual~seconds.
+              }
+          }
+      }
+      {
+        \PackageError{mlody-command}
+          {\string\mlodysleep~used~outside~mlody-session}
+          {Place~Haskell~REPL~sleep~steps~inside~a~mlody-session~environment.}
+      }
+  }
+
+\NewDocumentEnvironment{mlodyreploutput}{}
+  {
+    \group_begin:
+    \ttfamily
+    \footnotesize
+    \frenchspacing
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{0pt}
+    \rightskip=0pt~plus~2em\relax
+    \emergencystretch=3em\relax
+  }
+  {\par\group_end:}
+
+\NewDocumentCommand{\mlodyreplline}{m}
+  {\mode_leave_vertical:\noindent#1\par}
+
+\NewDocumentCommand{\mlodyreplspace}{}
+  {\hspace{\fontdimen2\font}}
+
+\NewDocumentCommand{\mlodyrepltab}{}
+  {
+    \mlodyreplspace{}\mlodyreplspace{}
+    \mlodyreplspace{}\mlodyreplspace{}
+  }
+
+\NewDocumentCommand{\mlodyreplcontrol}{m}
+  {\textbackslash{}x#1}
+
+\cs_new_protected:Npn \mlody_command_render_main_divider:
+  {
+    \group_begin:
+    \tcbset{
+      segmentation~style={
+        solid,
+        line~width=0.7pt,
+        double=tcbcolback,
+        double~distance=1.2pt
+      }
+    }
+    \tcbline
+    \group_end:
+  }
+
+\cs_new_protected:Npn \mlody_command_render_step_divider:n #1
+  {
+    \int_compare:nNnT {#1} > {1}
+      {
+        \str_if_eq:eeTF
+          {\use:c {mlodycommandstepkind@#1}}
+          {sleep}
+          {\par\medskip}
+          {
+            \group_begin:
+            \tcbset{segmentation~style={solid}}
+            \tcbline
+            \group_end:
+          }
+      }
+  }
+
+\cs_new_protected:Npn \mlody_command_render_step_header:n #1
+  {
+    \str_if_eq:eeT
+      {\use:c {mlodycommandstepkind@#1}}
+      {command}
+      {
+        \begin{tcolorbox}[
+          enhanced,
+          boxrule=0pt,
+          arc=1mm,
+          outer~arc=1mm,
+          colback=neoblue!13!white,
+          coltext=neoblue!70!black,
+          boxsep=0pt,
+          left=1.2mm,
+          right=1.2mm,
+          top=0.7mm,
+          bottom=0.7mm,
+          before~skip=0pt,
+          after~skip=0.55\baselineskip
+        ]
+          \VerbatimInput[
+            fontsize=\footnotesize,
+            breaklines=true,
+            formatcom=\bfseries
+          ]{\use:c {mlodycommandsteppath@#1}}
+        \end{tcolorbox}
+      }
+  }
+
+\NewDocumentCommand{\mlodyreplsleep}{m}
+  {
+    \tcbox[
+      on~line,
+      enhanced,
+      width=\linewidth,
+      tcbox~width=forced~left,
+      boxrule=0pt,
+      arc=1mm,
+      outer~arc=1mm,
+      colback=neoorange!12!white,
+      coltext=neoorange!65!black,
+      boxsep=0pt,
+      left=1.2mm,
+      right=1.2mm,
+      top=0.7mm,
+      bottom=0.7mm
+    ]{
+      \sffamily\footnotesize\bfseries SLEEP
+      \hspace{0.45em}\textperiodcentered\hspace{0.45em}
+      \normalfont\ttfamily\footnotesize #1
+    }
+  }
+
+\NewDocumentCommand{\mlodycommandPython}{}
+  {\mlody_command_python_begin:}
+\NewDocumentCommand{\mlodycommand}{}
+  {\mlody_command_haskell_begin:}
+\NewDocumentEnvironment{mlody-session}{}
+  {\mlody_command_haskell_session_begin:}
+  {\mlody_command_haskell_session_end:}
 \NewDocumentEnvironment{mlody-command}{}
-  {\mlody_command_begin:}
-  {}
+  {\mlody_command_python_begin:} {}
+\NewDocumentEnvironment{mlody-command-python}{}
+  {\mlody_command_python_begin:} {}
 \ExplSyntaxOff
 
 \newcommand{\mlodycommandpath}{}
 \newcommand{\mlodycommandoutputpath}{}
+\newcommand{\mlodycommandoutputcount}{1}
 \newlength{\mlodycommandkeepwithoutputspace}
 \setlength{\mlodycommandkeepwithoutputspace}{14\baselineskip}
 
