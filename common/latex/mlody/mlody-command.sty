@@ -531,9 +531,6 @@ end
             )
           }%
           \begin{mlodycommandlinebox}[title={MLody}]
-            \VerbatimInput[fontsize=\footnotesize,breaklines=true]
-              {\mlodycommandpath}
-            \mlody_command_render_main_divider:
             \int_step_inline:nn {\mlodycommandoutputcount}
               {
                 \mlody_command_render_step_divider:n {##1}
@@ -829,21 +826,6 @@ end
 
 \NewDocumentCommand{\mlodyreplcontrol}{m}
   {\textbackslash{}x#1}
-
-\cs_new_protected:Npn \mlody_command_render_main_divider:
-  {
-    \group_begin:
-    \tcbset{
-      segmentation~style={
-        solid,
-        line~width=0.7pt,
-        double=tcbcolback,
-        double~distance=1.2pt
-      }
-    }
-    \tcbline
-    \group_end:
-  }
 
 \cs_new_protected:Npn \mlody_command_render_step_divider:n #1
   {
