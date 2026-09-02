@@ -92,9 +92,40 @@ local function mlody_command_strip_ansi(text)
   return cleaned:gsub("%s+$", "")
 end
 
+local function mlody_command_strip_haskell_build_output(text)
+  local transcript_start = text:find("\\begin{mlody", 1, true)
+  if transcript_start then return text:sub(transcript_start) end
+  return text
+end
+
 local function mlody_command_plain_transcript(text)
-  local plain = text:gsub("\\mlodyreplspace%s*{}", " ")
-  return plain:gsub("\\_", "_")
+  local transcript_lines = {}
+  for line in (text .. "\n"):gmatch("(.-)\n") do
+    local content = line:match("^\\mlodyreplline%s*{(.*)}$")
+    if content then
+      transcript_lines[#transcript_lines + 1] = content
+    elseif not line:match("^\\begin%s*{mlodyreploutput}%s*$")
+        and not line:match("^\\end%s*{mlodyreploutput}%s*$") then
+      transcript_lines[#transcript_lines + 1] = line
+    end
+  end
+  local plain = table.concat(transcript_lines, "\n")
+  plain = plain:gsub("\\mlodyreplspace%s*{}", " ")
+  return plain:gsub("\\_", "_"):gsub("%s+$", "")
+end
+
+local function mlody_command_log_expected_failure_mismatch(
+    expected_failure, actual_output, output_path)
+  texio.write_nl("term and log", "")
+  texio.write_nl("term and log", "MLody expected-failure mismatch:")
+  texio.write_nl(
+    "term and log", "  Expected: " .. expected_failure
+  )
+  texio.write_nl("term and log", "  Actual diagnostic:")
+  for line in (actual_output .. "\n"):gmatch("(.-)\n") do
+    texio.write_nl("term and log", "    | " .. line)
+  end
+  texio.write_nl("term and log", "  Captured output: " .. output_path)
 end
 
 local function mlody_command_hash_update(hash, value)
@@ -199,7 +230,7 @@ local function mlody_command_cache_key(
     backend, runtime_root, root, steps, show_load_summary, expected_failure)
   local hash = 2166136261
   local backend_signature = backend == "haskell"
-    and "cabal-run-v0-latex-output-v6"
+    and "cabal-run-v0-latex-output-v7"
     or "bazel-python-cli-v1"
   for _, value in ipairs({
     backend, backend_signature, runtime_root, root,
@@ -298,7 +329,11 @@ local function mlody_command_run(
   if not handle then error("failed to launch command") end
   local output = handle:read("*a") or ""
   local ok, _, code = handle:close()
-  return mlody_command_strip_ansi(output), ok, code or 0, shell_command
+  output = mlody_command_strip_ansi(output)
+  if backend == "haskell" then
+    output = mlody_command_strip_haskell_build_output(output)
+  end
+  return output, ok, code or 0, shell_command
 end
 
 local function mlody_command_split_output(output, expected_count)
@@ -385,6 +420,9 @@ function mlody_prepare_steps(
       local plain_output = mlody_command_plain_transcript(output)
       outcome_matches = plain_output:find(expected_failure, 1, true) ~= nil
       if not outcome_matches then
+        mlody_command_log_expected_failure_mismatch(
+          expected_failure, plain_output, output_path
+        )
         tex.error("mlody command failed differently than expected", {
           "Expected diagnostic fragment: " .. expected_failure,
           "Exit code: " .. tostring(code),
