@@ -1,0 +1,29 @@
+\documentclass{article}
+
+\usepackage{mlody-command}
+
+\mlodycommandsetup{
+  repo-root=../../../..,
+  cache-root=/tmp/mlody-command-session-assets-replace-cache-v1
+}
+\defaultworkspaceroot{../../../..}
+
+\begin{document}
+
+\begin{mlody-session}{examples/values}
+  \begin{mlodyasset}{/tmp/mlody-command-session-assets/input.txt}
+email=user@example.com
+uri=https://example.com/a/b?x=1&y=2
+percent=100%
+hash=#fragment
+braces={left}{right}
+windows=C:\temporary\asset
+  \end{mlodyasset}
+  \begin{mlodyasset}{/tmp/mlody-command-session-assets/second.txt}
+second asset
+  \end{mlodyasset}
+  \mlodyreplcommand{!sha256sum /tmp/mlody-command-session-assets/input.txt | grep -q d99559c5c6ab80af31b73955bb08f09dfdbd8eb51a254d1307841bfeba3591d5 && echo asset-one-ok}
+  \mlodyreplcommand{!sha256sum /tmp/mlody-command-session-assets/second.txt | grep -q 50ee1ccd9962fa55cb382f1669fe16c012159655e951a79f36b374e8a047bac9 && echo asset-two-ok}
+\end{mlody-session}
+
+\end{document}

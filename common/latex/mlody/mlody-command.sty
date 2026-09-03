@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{mlody-command}[2026/08/29 Render cached MLody command output]
+\ProvidesPackage{mlody-command}[2026/09/02 Render cached MLody command output]
 
 \RequirePackage{iftex}
 \ifLuaTeX\else
@@ -62,7 +62,11 @@ local function mlody_command_ensure_dir(path)
   if parent and parent ~= "" and parent ~= path then
     mlody_command_ensure_dir(parent)
   end
-  mlody_command_lfs.mkdir(path)
+  local ok, err = mlody_command_lfs.mkdir(path)
+  if not ok then
+    error("cannot create MLody command directory " .. tostring(path)
+      .. ": " .. tostring(err))
+  end
 end
 
 local function mlody_command_read_all(path)
@@ -75,7 +79,10 @@ end
 
 local function mlody_command_write_all(path, content)
   local handle, err = io.open(path, "w")
-  if not handle then error(err) end
+  if not handle then
+    error("cannot write MLody command file " .. tostring(path)
+      .. ": " .. tostring(err))
+  end
   handle:write(content)
   handle:close()
 end
@@ -227,7 +234,8 @@ local function mlody_command_haskell_root_path(workspace_root, root)
 end
 
 local function mlody_command_cache_key(
-    backend, runtime_root, root, steps, show_load_summary, expected_failure)
+    backend, runtime_root, root, steps, assets,
+    show_load_summary, show_execution_summary, expected_failure)
   local hash = 2166136261
   local backend_signature = backend == "haskell"
     and "cabal-run-v0-latex-output-v7"
@@ -235,6 +243,9 @@ local function mlody_command_cache_key(
   for _, value in ipairs({
     backend, backend_signature, runtime_root, root,
     show_load_summary and "load-summary=show" or "load-summary=hide",
+    show_execution_summary
+      and "execution-summary=show"
+      or "execution-summary=hide",
   }) do
     hash = mlody_command_hash_update(hash, value)
     hash = mlody_command_hash_update(hash, "\0")
@@ -257,6 +268,14 @@ local function mlody_command_cache_key(
       hash = mlody_command_hash_update(hash, step.value)
       hash = mlody_command_hash_update(hash, "\0")
     end
+  end
+  hash = mlody_command_hash_update(hash, #assets)
+  hash = mlody_command_hash_update(hash, "\0")
+  for _, asset in ipairs(assets) do
+    hash = mlody_command_hash_update(hash, asset.path)
+    hash = mlody_command_hash_update(hash, "\0")
+    hash = mlody_command_hash_update(hash, asset.content)
+    hash = mlody_command_hash_update(hash, "\0")
   end
   local fingerprint_paths = {}
   if backend == "haskell" then
@@ -284,12 +303,90 @@ local function mlody_command_cache_key(
   return string.format("%08x", hash)
 end
 
+local function mlody_command_validate_assets(assets)
+  local seen = {}
+  for _, asset in ipairs(assets) do
+    local normalized = mlody_command_normalize_path(asset.path)
+    if normalized ~= asset.path or normalized:sub(1, 5) ~= "/tmp/" then
+      if mlody_command_lfs.symlinkattributes(normalized) then
+        error("refusing to overwrite pre-existing MLody asset outside /tmp: "
+          .. tostring(asset.path) .. "; existing target was not overwritten")
+      end
+      error("refusing MLody asset path outside /tmp: "
+        .. tostring(asset.path) .. "; target was not written")
+    end
+    local parent = normalized:match("^(.*)/[^/]+$")
+    local current = "/tmp"
+    for segment in parent:sub(6):gmatch("[^/]+") do
+      current = current .. "/" .. segment
+      local attributes = mlody_command_lfs.symlinkattributes(current)
+      if attributes and attributes.mode == "link" then
+        error("refusing MLody asset path " .. tostring(asset.path)
+          .. " because parent " .. current
+          .. " is a symbolic link; target was not written")
+      end
+    end
+    if seen[normalized] then
+      error("duplicate MLody asset target: " .. asset.path)
+    end
+    seen[normalized] = true
+    asset.path = normalized
+  end
+end
+
+local function mlody_command_create_assets(
+    assets, created_files, created_dirs)
+  local function ensure_asset_dir(path)
+    if mlody_command_lfs.attributes(path, "mode") == "directory" then return end
+    local parent = path:match("^(.*)/[^/]+$")
+    if parent and parent ~= "" and parent ~= path then ensure_asset_dir(parent) end
+    local ok, err = mlody_command_lfs.mkdir(path)
+    if not ok then error(err or ("cannot create asset directory " .. path)) end
+    created_dirs[#created_dirs + 1] = path
+  end
+  for _, asset in ipairs(assets) do
+    local existing = mlody_command_lfs.symlinkattributes(asset.path)
+    if existing and existing.mode == "directory" then
+      error("refusing to replace MLody asset directory: " .. asset.path)
+    end
+    if existing then
+      local removed, err = os.remove(asset.path)
+      if not removed then
+        error(err or ("cannot replace pre-existing MLody asset: " .. asset.path))
+      end
+    end
+    local parent = asset.path:match("^(.*)/[^/]+$")
+    if parent and parent ~= "" then ensure_asset_dir(parent) end
+    created_files[#created_files + 1] = asset.path
+    mlody_command_write_all(asset.path, asset.content)
+  end
+end
+
+local function mlody_command_cleanup_assets(created_files, created_dirs)
+  for index = #created_files, 1, -1 do os.remove(created_files[index]) end
+  for index = #created_dirs, 1, -1 do
+    mlody_command_lfs.rmdir(created_dirs[index])
+  end
+end
+
+function mlody_command_new_asset_staging_path()
+  local temporary = os.tmpname()
+  os.remove(temporary)
+  local leaf = temporary:match("([^/]+)$") or temporary
+  local path = "mlody-asset-" .. leaf .. ".tmp"
+  if mlody_command_lfs.symlinkattributes(path) then
+    error("refusing to overwrite asset staging file: " .. path)
+  end
+  tex.sprint("\\gdef\\mlodyassetstagingpath{" .. path .. "}")
+end
+
 local function mlody_command_python_invocation(workspace, command)
   return "bazel run --config=silent //mlody/cli:mlody -- --workspace "
     .. mlody_command_shell_quote(workspace) .. " " .. command
 end
 
-local function mlody_command_haskell_invocation(root, steps, show_load_summary)
+local function mlody_command_haskell_invocation(
+    root, steps, show_load_summary, show_execution_summary)
   local parts = {
     "cabal run -v0 omega-mlody-repl --",
     "--root " .. mlody_command_shell_quote(root),
@@ -309,6 +406,9 @@ local function mlody_command_haskell_invocation(root, steps, show_load_summary)
   if show_load_summary then
     parts[#parts + 1] = "--root-summary"
   end
+  if show_execution_summary then
+    parts[#parts + 1] = "--execution-summary"
+  end
   parts[#parts + 1] = "--no-banner"
   parts[#parts + 1] = "--no-history"
   parts[#parts + 1] = "--output latex"
@@ -317,9 +417,12 @@ local function mlody_command_haskell_invocation(root, steps, show_load_summary)
 end
 
 local function mlody_command_run(
-    backend, runtime_root, root, steps, show_load_summary)
+    backend, runtime_root, root, steps,
+    show_load_summary, show_execution_summary)
   local invocation = backend == "haskell"
-    and mlody_command_haskell_invocation(root, steps, show_load_summary)
+    and mlody_command_haskell_invocation(
+      root, steps, show_load_summary, show_execution_summary
+    )
     or mlody_command_python_invocation(root, steps[1].value)
   local shell_command = table.concat({
     "cd " .. mlody_command_shell_quote(runtime_root),
@@ -360,9 +463,11 @@ local function mlody_command_split_output(output, expected_count)
   return segments
 end
 
-function mlody_prepare_steps(
-    backend, workspace_root, root, steps, show_load_summary, expected_failure)
+local function mlody_prepare_steps_impl(
+    backend, workspace_root, root, steps, assets,
+    show_load_summary, show_execution_summary, expected_failure)
   mlody_command_require_configuration()
+  assets = assets or {}
   expected_failure = expected_failure or ""
   if #steps == 0 then
     error("at least one MLody session step is required")
@@ -374,8 +479,20 @@ function mlody_prepare_steps(
   local runtime_root = backend == "haskell"
     and mlody_command_absolute_path(workspace_root)
     or mlody_command_repo_root
+  for _, asset in ipairs(assets) do
+    asset.content = mlody_command_read_all(asset.staging_path)
+    if asset.content == nil then
+      error("cannot read staged MLody asset: " .. tostring(asset.staging_path))
+    end
+  end
+  mlody_command_validate_assets(assets)
+  for _, asset in ipairs(assets) do
+    asset.path_display_path = asset.staging_path .. ".path"
+    mlody_command_write_all(asset.path_display_path, asset.path)
+  end
   local cache_key = mlody_command_cache_key(
-    backend, runtime_root, root, steps, show_load_summary, expected_failure
+    backend, runtime_root, root, steps, assets,
+    show_load_summary, show_execution_summary, expected_failure
   )
   local command_path = mlody_command_path_join(
     mlody_command_cache_root, cache_key .. ".cmd.txt"
@@ -390,15 +507,24 @@ function mlody_prepare_steps(
   local invocation = backend == "haskell"
     and ("cd " .. mlody_command_shell_quote(runtime_root)
       .. " && "
-      .. mlody_command_haskell_invocation(root, steps, show_load_summary))
+      .. mlody_command_haskell_invocation(
+        root, steps, show_load_summary, show_execution_summary
+      ))
     or ("mlody " .. steps[1].value)
   mlody_command_write_all(command_path, invocation)
   if not mlody_command_read_all(output_path)
       or not mlody_command_read_all(success_path) then
     os.remove(success_path)
-    local output, ok, code, shell_command = mlody_command_run(
-      backend, runtime_root, root, steps, show_load_summary
-    )
+    local created_files, created_dirs = {}, {}
+    local run_ok, output, ok, code, shell_command = xpcall(function()
+      mlody_command_create_assets(assets, created_files, created_dirs)
+      return mlody_command_run(
+        backend, runtime_root, root, steps,
+        show_load_summary, show_execution_summary
+      )
+    end, debug.traceback)
+    mlody_command_cleanup_assets(created_files, created_dirs)
+    if not run_ok then error(output) end
     mlody_command_write_all(output_path, output)
     local outcome_matches = false
     if expected_failure == "" then
@@ -454,6 +580,23 @@ function mlody_prepare_steps(
   tex.sprint("\\gdef\\mlodycommandpath{" .. command_path .. "}")
   tex.sprint("\\gdef\\mlodycommandoutputpath{" .. output_path .. "}")
   tex.sprint("\\gdef\\mlodycommandoutputcount{" .. #segment_paths .. "}")
+  tex.sprint("\\gdef\\mlodycommandassetcount{" .. #assets .. "}")
+  for index, asset in ipairs(assets) do
+    tex.sprint(
+      "\\expandafter\\gdef\\csname mlodycommandassetpathpath@"
+        .. index
+        .. "\\endcsname{"
+        .. asset.path_display_path
+        .. "}"
+    )
+    tex.sprint(
+      "\\expandafter\\gdef\\csname mlodycommandassetcontentpath@"
+        .. index
+        .. "\\endcsname{"
+        .. asset.staging_path
+        .. "}"
+    )
+  end
   for index, segment_path in ipairs(segment_paths) do
     tex.sprint(
       "\\expandafter\\gdef\\csname mlodycommandoutputpath@"
@@ -489,14 +632,41 @@ function mlody_prepare_steps(
   end
 end
 
+function mlody_prepare_steps(
+    backend, workspace_root, root, steps, assets,
+    show_load_summary, show_execution_summary, expected_failure)
+  assets = assets or {}
+  local ok, err = xpcall(function()
+    mlody_prepare_steps_impl(
+      backend, workspace_root, root, steps, assets,
+      show_load_summary, show_execution_summary, expected_failure
+    )
+  end, debug.traceback)
+  if not ok then
+    for _, asset in ipairs(assets) do
+      os.remove(asset.staging_path)
+      os.remove(asset.path_display_path)
+    end
+    error(err)
+  end
+end
+
+function mlody_command_discard_asset_staging(path)
+  os.remove(path)
+  os.remove(path .. ".path")
+end
+
 function mlody_prepare_command(
-    backend, workspace_root, root, command, show_load_summary, expected_failure)
+    backend, workspace_root, root, command,
+    show_load_summary, show_execution_summary, expected_failure)
   return mlody_prepare_steps(
     backend,
     workspace_root,
     root,
     {{kind = "command", value = command}},
+    {},
     show_load_summary,
+    show_execution_summary,
     expected_failure
   )
 end
@@ -518,9 +688,15 @@ end
 \tl_new:N \l_mlody_source_dependency_mode_tl
 \tl_new:N \l_mlody_command_item_tl
 \tl_new:N \l_mlody_command_lua_steps_tl
+\tl_new:N \l_mlody_command_lua_assets_tl
+\tl_new:N \l_mlody_asset_path_tl
 \seq_new:N \l_mlody_command_haskell_steps_seq
+\seq_new:N \g_mlody_command_haskell_assets_seq
 \bool_new:N \l_mlody_command_haskell_session_active_bool
+\bool_new:N \l_mlody_asset_capture_bool
+\bool_new:N \l_mlody_command_include_assets_bool
 \bool_new:N \l_mlody_command_show_load_summary_bool
+\bool_new:N \l_mlody_command_show_execution_summary_bool
 \bool_new:N \l_mlody_command_options_valid_bool
 
 \keys_define:nn {mlody/command}
@@ -575,6 +751,7 @@ end
           [==[\tl_to_str:N \l_mlody_command_workspace_tl]==],
           [==[\tl_to_str:N \l_mlody_command_body_tl]==],
           false,
+          false,
           ""
         )
       }%
@@ -607,6 +784,9 @@ end
           \tl_set:Nx \l_mlody_command_lua_steps_tl {\c_left_brace_str}
           \seq_map_inline:Nn \l_mlody_command_haskell_steps_seq {##1}
           \tl_put_right:Nx \l_mlody_command_lua_steps_tl {\c_right_brace_str}
+          \tl_set:Nx \l_mlody_command_lua_assets_tl {\c_left_brace_str}
+          \seq_map_inline:Nn \g_mlody_command_haskell_assets_seq {##1}
+          \tl_put_right:Nx \l_mlody_command_lua_assets_tl {\c_right_brace_str}
           \par\medskip
           \Needspace*{\mlodycommandkeepwithoutputspace}
           \begin{widepar}
@@ -617,12 +797,27 @@ end
               [==[\tl_to_str:N \l_mlody_command_workspace_root_tl]==],
               [==[\tl_to_str:N \l_mlody_command_root_tl]==],
               \tl_use:N \l_mlody_command_lua_steps_tl,
+              \tl_use:N \l_mlody_command_lua_assets_tl,
               \bool_if:NTF \l_mlody_command_show_load_summary_bool
+                {true}{false},
+              \bool_if:NTF \l_mlody_command_show_execution_summary_bool
                 {true}{false},
               [====[\tl_to_str:N \l_mlody_command_expected_failure_tl]====]
             )
           }%
           \begin{mlodycommandlinebox}[title={MLody}]
+            \bool_if:NT \l_mlody_command_include_assets_bool
+              {
+                \int_step_inline:nn {\mlodycommandassetcount}
+                  {\mlody_command_render_asset:n {##1}}
+                \int_compare:nNnT {\mlodycommandassetcount} > {0}
+                  {
+                    \group_begin:
+                    \tcbset{segmentation~style={solid}}
+                    \tcbline
+                    \group_end:
+                  }
+              }
             \int_step_inline:nn {\mlodycommandoutputcount}
               {
                 \mlody_command_render_step_divider:n {##1}
@@ -649,6 +844,7 @@ end
           [====[\tl_to_str:N \l_mlody_command_body_tl]====],
           \bool_if:NTF \l_mlody_command_show_load_summary_bool
             {true}{false},
+          false,
           ""
         )
       }%
@@ -677,6 +873,26 @@ end
           value=[====[\tl_to_str:n {#2}]====]
         },
       }
+  }
+
+\cs_new_protected:Npn \mlody_command_haskell_asset:nn #1#2
+  {
+    \tl_put_right:Nx \l_mlody_command_lua_assets_tl
+      {
+        {
+          path="\luaescapestring{\tl_to_str:n {#1}}",
+          staging_path="\luaescapestring{\tl_to_str:n {#2}}"
+        },
+      }
+  }
+
+\cs_new_protected:Npn \mlody_command_discard_asset:nn #1#2
+  {
+    \directlua{
+      mlody_command_discard_asset_staging(
+        "\luaescapestring{\tl_to_str:n {#2}}"
+      )
+    }
   }
 
 \cs_new_protected:Npn \mlody_command_python_resolve:nnn #1#2#3
@@ -762,7 +978,9 @@ end
     \tl_clear:N \l_mlody_command_workspace_root_tl
     \tl_clear:N \l_mlody_command_expected_failure_tl
     \tl_set:Nn \l_mlody_source_dependency_mode_tl {none}
+    \bool_set_true:N \l_mlody_command_include_assets_bool
     \bool_set_false:N \l_mlody_command_show_load_summary_bool
+    \bool_set_false:N \l_mlody_command_show_execution_summary_bool
     \bool_set_true:N \l_mlody_command_options_valid_bool
   }
 
@@ -804,7 +1022,9 @@ end
     \PackageError{mlody-command}
       {Unknown~MLody~option~`\l_keys_key_str`}
       {
-        Use~workspace-root,~load-summary,~or~expected-failure~for~MLody~commands~and
+        Use~workspace-root,~include-assets,~load-summary,~execution-summary,
+        \MessageBreak or~expected-failure
+        \MessageBreak for~MLody~commands~and
         \MessageBreak
         sessions;~\string\mlodysource\space also~accepts~dependencies.
       }
@@ -814,7 +1034,10 @@ end
 \keys_define:nn {mlody/haskell}
   {
     workspace-root .tl_set:N = \l_mlody_command_workspace_root_tl,
+    include-assets .bool_set:N = \l_mlody_command_include_assets_bool,
     load-summary .code:n = \mlody_command_set_load_summary:n {#1},
+    execution-summary .bool_set:N =
+      \l_mlody_command_show_execution_summary_bool,
     expected-failure .code:n = \mlody_command_set_expected_failure:n {#1},
     unknown .code:n = \mlody_command_unknown_option:n {#1},
   }
@@ -962,6 +1185,7 @@ end
     \group_begin:
     \mlody_command_set_special_catcodes:
     \seq_clear:N \l_mlody_command_haskell_steps_seq
+    \seq_gclear:N \g_mlody_command_haskell_assets_seq
     \bool_set_true:N \l_mlody_command_haskell_session_active_bool
     \mlody_command_haskell_session_parse:
   }
@@ -971,7 +1195,60 @@ end
     \bool_set_false:N \l_mlody_command_haskell_session_active_bool
     \bool_if:NT \l_mlody_command_options_valid_bool
       {\mlody_command_render_haskell:}
+    \cs_set_eq:NN \mlody_command_haskell_asset:nn
+      \mlody_command_discard_asset:nn
+    \seq_map_inline:Nn \g_mlody_command_haskell_assets_seq {##1}
+    \seq_gclear:N \g_mlody_command_haskell_assets_seq
     \group_end:
+  }
+
+\cs_new_protected:Npn \mlody_asset_begin:n #1
+  {
+    \bool_set_false:N \l_mlody_asset_capture_bool
+    \bool_if:NTF \l_mlody_command_haskell_session_active_bool
+      {
+        \tl_set:Nn \l_mlody_asset_path_tl {#1}
+        \tl_trim_spaces:N \l_mlody_asset_path_tl
+        \tl_if_blank:VTF \l_mlody_asset_path_tl
+          {
+            \PackageError{mlody-command}
+              {Empty~MLody~asset~path}
+              {Give~mlodyasset~a~normalized~path~below~/tmp.}
+          }
+          {
+            \bool_set_true:N \l_mlody_asset_capture_bool
+          }
+      }
+      {
+        \PackageError{mlody-command}
+          {mlodyasset~used~outside~mlody-session}
+          {Place~temporary~asset~items~inside~a~mlody-session~environment.}
+      }
+    \directlua{mlody_command_new_asset_staging_path()}%
+    \bool_if:NT \l_mlody_asset_capture_bool
+      {
+        \seq_gput_right:Nx \g_mlody_command_haskell_assets_seq
+          {
+            \exp_not:N \mlody_command_haskell_asset:nn
+              {\exp_not:V \l_mlody_asset_path_tl}
+              {\mlodyassetstagingpath}
+          }
+      }
+    \VerbatimEnvironment
+    \begin{VerbatimOut}{\mlodyassetstagingpath}
+  }
+
+\cs_new_protected:Npn \mlody_asset_end:
+  {
+    \end{VerbatimOut}
+    \bool_if:NF \l_mlody_asset_capture_bool
+      {
+        \directlua{
+          mlody_command_discard_asset_staging(
+            "\luaescapestring{\mlodyassetstagingpath}"
+          )
+        }
+      }
   }
 
 \NewDocumentCommand{\mlodyreplcommand}{m}
@@ -1057,6 +1334,40 @@ end
 \NewDocumentCommand{\mlodyreplcontrol}{m}
   {\textbackslash{}x#1}
 
+\cs_new_protected:Npn \mlody_command_render_asset:n #1
+  {
+    \int_compare:nNnT {#1} > {1}
+      {
+        \group_begin:
+        \tcbset{segmentation~style={solid}}
+        \tcbline
+        \group_end:
+      }
+    \begin{tcolorbox}[
+      enhanced,
+      boxrule=0pt,
+      arc=1mm,
+      outer~arc=1mm,
+      colback=neoorange!12!white,
+      coltext=neoorange!65!black,
+      boxsep=0pt,
+      left=1.2mm,
+      right=1.2mm,
+      top=0.7mm,
+      bottom=0.7mm,
+      before~skip=0pt,
+      after~skip=0.55\baselineskip
+    ]
+      \VerbatimInput[
+        fontsize=\footnotesize,
+        breaklines=true,
+        formatcom=\bfseries
+      ]{\use:c {mlodycommandassetpathpath@#1}}
+    \end{tcolorbox}
+    \VerbatimInput[fontsize=\footnotesize,breaklines=true]
+      {\use:c {mlodycommandassetcontentpath@#1}}
+  }
+
 \cs_new_protected:Npn \mlody_command_render_step_divider:n #1
   {
     \int_compare:nNnT {#1} > {1}
@@ -1137,6 +1448,9 @@ end
 \NewDocumentEnvironment{mlody-session}{}
   {\mlody_command_haskell_session_begin:}
   {\mlody_command_haskell_session_end:}
+\NewDocumentEnvironment{mlodyasset}{m}
+  {\mlody_asset_begin:n {#1}}
+  {\mlody_asset_end:}
 \NewDocumentEnvironment{mlody-command}{}
   {\mlody_command_python_begin:} {}
 \NewDocumentEnvironment{mlody-command-python}{}
@@ -1146,6 +1460,7 @@ end
 \newcommand{\mlodycommandpath}{}
 \newcommand{\mlodycommandoutputpath}{}
 \newcommand{\mlodycommandoutputcount}{1}
+\newcommand{\mlodycommandassetcount}{0}
 \newlength{\mlodycommandkeepwithoutputspace}
 \setlength{\mlodycommandkeepwithoutputspace}{14\baselineskip}
 

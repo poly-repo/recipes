@@ -1,0 +1,20 @@
+\documentclass{article}
+
+\usepackage{mlody-command}
+
+\mlodycommandsetup{
+  repo-root=../../../..,
+  cache-root=/tmp/mlody-command-session-assets-hidden-cache-v1
+}
+\defaultworkspaceroot{../../../..}
+
+\begin{document}
+
+\begin{mlody-session}[include-assets=false]{examples/values}
+  \begin{mlodyasset}{/tmp/mlody-command-session-assets-hidden/input.txt}
+hidden asset body with TeX specials: # $ % & _ { } ^ ~ \
+  \end{mlodyasset}
+  \mlodyreplcommand{!test -f /tmp/mlody-command-session-assets-hidden/input.txt && echo hidden-asset-staged}
+\end{mlody-session}
+
+\end{document}
