@@ -1,0 +1,26 @@
+\documentclass{article}
+
+\usepackage{mlody-command}
+
+\mlodycommandsetup{
+  repo-root=../../../..,
+  cache-root=/tmp/mlody-command-shell-output-escaping-cache-v1
+}
+\defaultworkspaceroot{../../../..}
+
+\begin{document}
+
+\begin{mlody-session}[include-assets=false]{examples/values}
+  \begin{mlodyasset}{/tmp/mlody-command-shell-output-escaping/special.txt}
+windows=C:\temporary\asset
+percent=100%
+hash=#fragment
+braces={left}{right}
+ampersand=&
+at=@
+slash=/
+  \end{mlodyasset}
+  \mlodyreplcommand{!cat /tmp/mlody-command-shell-output-escaping/special.txt; cat /tmp/mlody-command-shell-output-escaping/special.txt >&2}
+\end{mlody-session}
+
+\end{document}
