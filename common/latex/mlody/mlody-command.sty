@@ -192,6 +192,8 @@ end
 
 function mlody_configure_command(repo_root, cache_root, dependencies,
                                  python_dependencies, haskell_dependencies)
+  local cache_override = os.getenv("MLODY_COMMAND_CACHE_ROOT") or ""
+  if cache_override ~= "" then cache_root = cache_override end
   mlody_command_repo_root = repo_root ~= ""
     and mlody_command_absolute_path(repo_root) or nil
   mlody_command_cache_root = cache_root ~= ""
@@ -248,6 +250,13 @@ local function mlody_command_cache_key(
       or "execution-summary=hide",
   }) do
     hash = mlody_command_hash_update(hash, value)
+    hash = mlody_command_hash_update(hash, "\0")
+  end
+  -- Optional runtime identity supplied by a document's build wrapper. Keep
+  -- non-Score consumers unchanged when no managed runtime was selected.
+  local environment = os.getenv("MLODY_COMMAND_ENVIRONMENT_FINGERPRINT") or ""
+  if environment ~= "" then
+    hash = mlody_command_hash_update(hash, "python-environment=" .. environment)
     hash = mlody_command_hash_update(hash, "\0")
   end
   if expected_failure ~= "" then
