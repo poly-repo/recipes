@@ -101,6 +101,12 @@ end
 
 local function mlody_command_strip_haskell_build_output(text)
   local transcript_start = text:find("\\begin{mlody", 1, true)
+  -- A successful command such as :assume may be silent. Its boundary is
+  -- still protocol data, even when it precedes the first rendered fragment.
+  local boundary_start = text:find(mlody_command_boundary_marker, 1, true)
+  if boundary_start and (not transcript_start or boundary_start < transcript_start) then
+    transcript_start = boundary_start
+  end
   if transcript_start then return text:sub(transcript_start) end
   return text
 end
@@ -240,7 +246,7 @@ local function mlody_command_cache_key(
     show_load_summary, show_execution_summary, expected_failure)
   local hash = 2166136261
   local backend_signature = backend == "haskell"
-    and "cabal-run-v0-latex-output-v7"
+    and "cabal-run-v0-latex-output-v8"
     or "bazel-python-cli-v1"
   for _, value in ipairs({
     backend, backend_signature, runtime_root, root,
