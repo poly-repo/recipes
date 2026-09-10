@@ -31,6 +31,7 @@
 
 \makeatletter
 \newif\ifmlody@inscript
+\newif\ifmlody@indoccomment
 \newif\ifmlody@previouswhitespace
 \newcount\mlody@scriptstage
 
@@ -40,6 +41,7 @@
 \def\mlody@scripttext{script}
 \def\mlody@equalstext{=}
 \def\mlody@pipetext{|}
+\def\mlody@doccommenttext{\PYGZhy{}\PYGZhy{}|}
 
 \newcommand{\mlody@renderneutral}[1]{%
   {\mlodyscriptfont\color{black}#1}%
@@ -74,6 +76,18 @@
       \mlody@renderneutral{#2}%
     \fi\fi
   \else
+    % Haskell lexes --| as an operator, although it starts an MLody
+    % documentation comment.  Reuse the ordinary comment face for every
+    % token on this source line, not just the marker.  Script bodies above
+    % retain their neutral rendering, even when they contain this spelling.
+    \ifx\mlody@currenttype\mlody@operatortype
+      \ifx\mlody@currenttext\mlody@doccommenttext
+        \mlody@indoccommenttrue
+      \fi
+    \fi
+    \ifmlody@indoccomment
+      \mlody@savedpyg{c+c1}{#2}%
+    \else
     \mlody@savedpyg{#1}{#2}%
     \ifcase\mlody@scriptstage
       \ifx\mlody@currenttype\mlody@keywordtype
@@ -106,6 +120,7 @@
         \mlody@scriptstage=0
       \fi
     \fi
+    \fi
   \fi
   \ifx\mlody@currenttype\mlody@whitespacetype
     \mlody@previouswhitespacetrue
@@ -121,7 +136,15 @@
     \global\mlody@inscriptfalse
   \fi
   \mlody@previouswhitespacefalse
+  \mlody@indoccommentfalse
   \mlody@scriptstage=0
+  % fvextra formats a logical source line as a unit even when it wraps.
+  % Reset comment state there, rather than at each visual continuation.
+  \let\mlody@savedformattext\FancyVerbFormatText
+  \def\FancyVerbFormatText##1{%
+    \mlody@indoccommentfalse
+    \mlody@savedformattext{##1}%
+  }%
   \let\mlody@savedpyg\PYG
   \def\PYG##1##2{\mlody@codepyg{##1}{##2}}%
 }
@@ -136,8 +159,9 @@
   linenos
 }
 
-% The Haskell lexer already understands MLody's comments, strings, and
-% operators.  Minted's extra-keyword filter supplies the declaration and
+% The Haskell lexer understands ordinary MLody comments, strings, and
+% operators; the rendering wrapper also handles --| documentation comments.
+% Minted's extra-keyword filter supplies the declaration and
 % section vocabulary that distinguishes Haskell-era .mlody sources.  It
 % styles `::' and `<-' as whole operator tokens; contextual alternates are
 % disabled so copied/extracted text remains exact ASCII.

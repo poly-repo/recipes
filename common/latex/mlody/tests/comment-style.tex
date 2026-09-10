@@ -1,0 +1,96 @@
+\documentclass{article}
+
+\PassOptionsToPackage{highlightmode=immediate}{minted}
+\usepackage{mlody-style}
+\usepackage{mlody-code}
+
+% Assert the token types actually sent to minted's style renderer.  This
+% exercises real Haskell tokenization and fvextra's source-line grouping,
+% including the repeated rendering used to measure and wrap long lines.
+\makeatletter
+\newcount\mlody@testcomments
+\newcount\mlody@testkeywords
+\newcount\mlody@testscript
+\let\mlody@testneutral\mlody@renderneutral
+\renewcommand{\mlody@renderneutral}[1]{%
+  \def\mlody@testtext{#1}%
+  \def\mlody@testread{Read}%
+  \ifx\mlody@testtext\mlody@testread
+    \global\advance\mlody@testscript by 1
+  \fi
+  \mlody@testneutral{#1}%
+}
+\let\mlody@testformat\mlodycodeformat
+\renewcommand{\mlodycodeformat}{%
+  \mlody@testformat
+  \let\mlody@testpyg\mlody@savedpyg
+  \def\mlody@savedpyg##1##2{%
+    \def\mlody@testtype{##1}%
+    \def\mlody@testtext{##2}%
+    \def\mlody@testread{Read}%
+    \def\mlody@testcommand{command}%
+    \def\mlody@testvalue{value}%
+    \def\mlody@testcommenttype{c+c1}%
+    % Haskell recognizes a leading declaration name as Name.Function;
+    % minted's extra-keyword filter preserves that specialized token type.
+    \def\mlody@testkeywordtype{n+nf}%
+    \ifx\mlody@testtext\mlody@testread
+      \ifx\mlody@testtype\mlody@testcommenttype\else
+        \PackageError{comment-style}{Read is not a comment}{Documentation comments must use c+c1.}%
+      \fi
+      \global\advance\mlody@testcomments by 1
+    \fi
+    \ifx\mlody@testtext\mlody@testcommand
+      \ifx\mlody@testtype\mlody@testcommenttype\else
+        \PackageError{comment-style}{command is not a comment}{Documentation comments must use c+c1.}%
+      \fi
+    \fi
+    \ifx\mlody@testtext\mlody@testvalue
+      \ifx\mlody@testtype\mlody@testkeywordtype\else
+        \PackageError{comment-style}{Comment face leaked to the next line}{A value declaration must remain highlighted.}%
+      \fi
+      \global\advance\mlody@testkeywords by 1
+    \fi
+    \mlody@testpyg{##1}{##2}%
+  }%
+}
+\makeatother
+
+\begin{document}
+
+\begin{mlody-src}
+--| Read that integer through the action's command-line interface, keeping this deliberately long continuation in the same comment face.
+-- An ordinary comment already uses the comment face.
+value outside :: string where
+  --| Read command script = | without starting an embedded script.
+  default = "--| is literal text inside a string"
+value after_comment :: string
+
+task piped_script where
+  action = shell where
+    implementation
+      script = |
+        printf '%s\n' '--| Read command' | tr '[:lower:]' '[:upper:]'
+      |
+  outputs
+    rendered :: string
+\end{mlody-src}
+
+\begin{mlody-src}
+value next_listing :: string
+--|Read command with no space after the marker.
+\end{mlody-src}
+
+\makeatletter
+\ifnum\mlody@testcomments<3
+  \PackageError{comment-style}{Documentation comment checks did not run}{Expected all three documentation comments.}%
+\fi
+\ifnum\mlody@testkeywords<3
+  \PackageError{comment-style}{Code checks did not run}{Expected value declarations after comments and in the next listing.}%
+\fi
+\ifnum\mlody@testscript<1
+  \PackageError{comment-style}{Embedded script styling changed}{Read inside the script must retain neutral rendering.}%
+\fi
+\makeatother
+
+\end{document}
