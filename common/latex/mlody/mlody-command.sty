@@ -752,6 +752,12 @@ end
     }
   }
 
+\cs_new_protected:Npn \mlody_command_title:
+  {
+    \makebox[\linewidth][s]
+      {MLody\hfill\tl_to_str:N \l_mlody_command_root_tl}
+  }
+
 \cs_new_protected:Npn \mlody_command_render_python:
   {
     \tl_if_blank:VTF \l_mlody_command_workspace_tl {} {
@@ -820,7 +826,7 @@ end
               [====[\tl_to_str:N \l_mlody_command_expected_failure_tl]====]
             )
           }%
-          \begin{mlodycommandlinebox}[title={MLody}]
+          \begin{mlodycommandlinebox}[title={\mlody_command_title:}]
             \bool_if:NT \l_mlody_command_include_assets_bool
               {
                 \int_step_inline:nn {\mlodycommandassetcount}

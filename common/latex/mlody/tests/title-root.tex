@@ -1,0 +1,21 @@
+\documentclass{article}
+
+\usepackage{mlody-command}
+
+\mlodycommandsetup{
+  repo-root=../../../..,
+  cache-root=/tmp/mlody-command-title-root-cache-v1
+}
+\defaultworkspaceroot{../../../..}
+
+\begin{document}
+
+\mlodycommand{examples/values}{
+  :show //e1:simple_bool where //e1:simple_bool=no
+}
+
+\begin{mlody-session}{examples/values}
+  \mlodyreplcommand{:show //e1:simple_bool where //e1:simple_bool=no}
+\end{mlody-session}
+
+\end{document}
