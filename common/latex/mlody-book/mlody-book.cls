@@ -42,17 +42,24 @@
 \def\mlodybook@auto{auto}
 \def\mlodybook@print{print}
 \def\mlodybook@online{online}
+% The resolved mode outlives the kaobook option handoff: artwork selection
+% (low-resolution online, full-resolution print) keys off this switch.
+\newif\ifmlodybookonline
 \ifx\mlodybook@mode\mlodybook@auto
   \directlua{
     if string.find(tex.jobname, "online") then
+      tex.sprint("\\mlodybookonlinetrue")
       tex.sprint("\\PassOptionsToClass{oneside}{kaobook}")
     else
+      tex.sprint("\\mlodybookonlinefalse")
       tex.sprint("\\PassOptionsToClass{twoside,open=right}{kaobook}")
     end
   }
 \else\ifx\mlodybook@mode\mlodybook@online
+  \mlodybookonlinetrue
   \PassOptionsToClass{oneside}{kaobook}
 \else\ifx\mlodybook@mode\mlodybook@print
+  \mlodybookonlinefalse
   \PassOptionsToClass{twoside,open=right}{kaobook}
 \else
   \ClassError{mlody-book}{Unknown mode `\mlodybook@mode'}
@@ -88,6 +95,13 @@
   \edef\mlodybook@assetroot{\mlodybook@assetrootoption/}
 \fi
 \newcommand{\mlodybookasset}[1]{\mlodybook@assetroot#1}
+% Artwork ships in two resolutions. The variant token sits immediately after
+% the family name, so it works as a suffix (titlepage-mlody-lores.png) and as
+% an infix (chapter-title-lores-7.png) alike.
+\newcommand{\mlodybookassetvariant}{}
+\ifmlodybookonline
+  \renewcommand{\mlodybookassetvariant}{-lores}
+\fi
 \makeatother
 
 \RequirePackage{imakeidx}
@@ -118,7 +132,7 @@
 \makeindex[title=Index, intoc]
 
 \newcommand{\mlodybooktagline}{Compose\taglineseparator Harmonize\taglineseparator Execute}
-\newcommand{\mlodybooktitlebanner}{titlepage-mlody.png}
+\newcommand{\mlodybooktitlebanner}{titlepage-mlody\mlodybookassetvariant.png}
 \newcommand{\mlodybooksignature}{auto}
 
 \pgfkeys{

@@ -59,7 +59,7 @@
 \newcounter{kaochapterimgidx}
 
 \newcommand{\mlodybookchapterimagefile}{%
-  \mlodybookasset{chapter-title-\directlua{
+  \mlodybookasset{chapter-title\mlodybookassetvariant-\directlua{
     tex.sprint(tostring(math.fmod(\arabic{kaochapterimgidx}, 13)))
   }.png}%
 }
