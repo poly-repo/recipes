@@ -87,9 +87,30 @@
 \newcommand{\mlodyrecordedchaptertocid}{}
 \newcommand{\mlodycurrentchaptertocid}{}
 
+% \localtableofcontents steps etoc's own counter, and hyperref's
+% \refstepcounter sets \@currentHref globally. The minitoc anchor therefore
+% escapes the chapter-head group and captures whatever \label comes next --
+% which is the chapter's own \label, so \autoref{chap:...} saw `etoc@tocid.N'
+% instead of `chapter.N' and printed a bare number. Save the enclosing anchor
+% and put it back once the minitoc has recorded its own.
+\makeatletter
+\newcommand{\mlody@saved@currentHref}{}
+\newcommand{\mlody@saved@currentlabel}{}
+\newcommand{\mlodysavecurrentanchor}{%
+  \global\let\mlody@saved@currentHref\@currentHref
+  \global\let\mlody@saved@currentlabel\@currentlabel
+}
+\newcommand{\mlodyrestorecurrentanchor}{%
+  \global\let\@currentHref\mlody@saved@currentHref
+  \global\let\@currentlabel\mlody@saved@currentlabel
+}
+\makeatother
+
 \newcommand{\mlodyrecordchaptertoc}{%
+  \mlodysavecurrentanchor
   \etocsetnexttocdepth{-3}%
   \localtableofcontents\label{\mlodychaptertoclabelname}%
+  \mlodyrestorecurrentanchor
 }
 
 \newcommand{\mlodyrecordchaptertocifneeded}{%
@@ -144,7 +165,9 @@
 
 \makeatletter
 \newcommand{\mlodypreparechaptertoc}{%
+  \mlodysavecurrentanchor
   \sbox\mlodychaptertocbox{\mlodychaptertoccontents}%
+  \mlodyrestorecurrentanchor
   \mlodychaptertocheight=%
     \dimexpr \ht\mlodychaptertocbox + \dp\mlodychaptertocbox\relax
   \@tempdima=\dimexpr
