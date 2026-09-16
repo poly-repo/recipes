@@ -130,6 +130,32 @@
   \endgroup%
 }
 
+% The minitoc sits at a fixed spot on the page, so the margin column does not
+% know it is there and sidenotes anchored high in the chapter print on top of
+% it. Typeset it once into a box, remember how tall it is, and declare the
+% margin occupied down to its bottom edge: LaTeX's own marginpar bookkeeping
+% then pushes every sidenote and margin figure on the opening page below it.
+\newsavebox{\mlodychaptertocbox}
+\newdimen\mlodychaptertocheight
+
+\newcommand{\mlodychaptertocoffset}{%
+  \dimexpr \kaochapterbannerheight + 1.5\baselineskip\relax
+}
+
+\makeatletter
+\newcommand{\mlodypreparechaptertoc}{%
+  \sbox\mlodychaptertocbox{\mlodychaptertoccontents}%
+  \mlodychaptertocheight=%
+    \dimexpr \ht\mlodychaptertocbox + \dp\mlodychaptertocbox\relax
+  \@tempdima=\dimexpr
+    \mlodychaptertocoffset + \mlodychaptertocheight + \marginparpush
+    - 1in - \voffset - \topmargin - \headheight - \headsep\relax
+  \ifdim\@tempdima>\z@
+    \global\@mparbottom\@tempdima
+  \fi
+}
+\makeatother
+
 \newcommand{\mlodyplacechaptertoc}[1]{%
   \node[
     anchor=north west,
@@ -137,7 +163,7 @@
     outer sep=0pt,
     xshift=\dimexpr 1in + \hoffset + \oddsidemargin + \textwidth + \marginparsep\relax,
     yshift=#1
-  ] at (current page.north west) {\mlodychaptertoccontents};%
+  ] at (current page.north west) {\usebox\mlodychaptertocbox};%
 }
 
 \makeatletter
@@ -146,6 +172,7 @@
   \renewcommand{\chapterlinesformat}[3]{%
     \ifmlodychaptertarget
       \begingroup
+        \mlodypreparechaptertoc
         \vspace*{-\dimexpr 1in + \voffset + \topmargin + \headheight + \headsep + \topskip\relax}%
         \noindent
         \hspace*{-\dimexpr 1in + \hoffset + \oddsidemargin\relax}%
@@ -173,14 +200,15 @@
             inner sep=0pt,
             outer sep=0pt,
             xshift=\dimexpr 1in + \hoffset + \oddsidemargin + \textwidth + \marginparsep\relax,
-            yshift=-\dimexpr \kaochapterbannerheight + 1.5\baselineskip\relax
-          ] at (chapterbanner.north west) {\mlodychaptertoccontents};
+            yshift=-\mlodychaptertocoffset
+          ] at (chapterbanner.north west) {\usebox\mlodychaptertocbox};
         \end{tikzpicture}%
         \par\noindent
       \endgroup
       \stepcounter{kaochapterimgidx}%
     \else\if@mainmatter
       \begingroup
+        \mlodypreparechaptertoc
         \noindent
         \begin{tikzpicture}[remember picture, overlay]
           \ifmlodychapterimages
@@ -197,7 +225,7 @@
             yshift=-3cm
           ] at (current page.north west)
             {\parbox[t]{\textwidth}{\kaostyle@chapterlinesformat{##1}{##2}{##3}}};
-          \mlodyplacechaptertoc{-\dimexpr \kaochapterbannerheight + 1.5\baselineskip\relax}
+          \mlodyplacechaptertoc{-\mlodychaptertocoffset}
         \end{tikzpicture}%
         \vspace*{\dimexpr \kaochapterbannerheight - \topskip - \headheight - \headsep\relax}%
         \par\noindent

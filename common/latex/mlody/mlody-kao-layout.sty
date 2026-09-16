@@ -16,6 +16,79 @@
 }
 \makeatother
 
+% Sidenotes are marginpars, so LaTeX stacks them down the margin column and
+% pushes a note below whatever already occupies the margin at its mark -- an
+% earlier note, a margin figure, or the minitoc reserved on a chapter opener.
+% Once the column is used up the note would spill past the bottom of the page,
+% so fall back to an ordinary footnote instead.
+%
+% The same fallback covers a page that has no margin column at all: the
+% frontmatter runs with \marginparwidth set to zero, so a note left in the
+% margin there degenerates into a one-word column running off the page edge.
+%
+% \mlodysidenoteminwidth is the narrowest margin still worth setting a note in.
+% \mlodysidenoteminheight is the room a note is assumed to need; once less than
+% that is left the margin counts as exhausted. \mlodysidenotepageroom guards
+% against acting on a stale page: the page builder only sees a paragraph once
+% it is finished, so a note typeset near a page break still reads the previous
+% page's margin. Demoting on a used-up margin is only safe while the page
+% plainly has body room left, which is exactly the chapter-opener case the
+% minitoc creates.
+\newdimen\mlodysidenoteminwidth
+\newdimen\mlodysidenoteminheight
+\newdimen\mlodysidenotepageroom
+
+\makeatletter
+\AtBeginDocument{%
+  \ifdim\mlodysidenoteminwidth=\z@
+    \mlodysidenoteminwidth=6em
+  \fi
+  \ifdim\mlodysidenoteminheight=\z@
+    \mlodysidenoteminheight=4\baselineskip
+  \fi
+  \ifdim\mlodysidenotepageroom=\z@
+    \mlodysidenotepageroom=10\baselineskip
+  \fi
+}
+
+% Branch on whether the margin column can still take a note here.
+\newif\ifmlody@marginroom
+\newcommand{\mlody@ifmarginroom}{%
+  \mlody@marginroomtrue
+  \ifdim\marginparwidth<\mlodysidenoteminwidth
+    \mlody@marginroomfalse
+  \else
+    \ifdim\@mparbottom>\dimexpr\textheight-\mlodysidenoteminheight\relax
+      \ifdim\dimexpr\pagegoal-\pagetotal\relax>\mlodysidenotepageroom
+        \mlody@marginroomfalse
+      \fi
+    \fi
+  \fi
+  \ifmlody@marginroom
+    \expandafter\@firstoftwo
+  \else
+    \expandafter\@secondoftwo
+  \fi
+}
+
+\NewCommandCopy\mlody@kao@sidenote\sidenote
+\RenewDocumentCommand\sidenote{ o o +m }{%
+  % A custom mark or a manual offset is a deliberate placement; leave it alone.
+  % Inside a float \pagetotal says nothing about the page, so leave those too.
+  \IfNoValueOrEmptyTF{#1}{%
+    \IfNoValueOrEmptyTF{#2}{%
+      \IfInFloatingEnvir
+        {\mlody@kao@sidenote{#3}}%
+        {\mlody@ifmarginroom{\mlody@kao@sidenote{#3}}{\footnote{#3}}}%
+    }{%
+      \mlody@kao@sidenote[#1][#2]{#3}%
+    }%
+  }{%
+    \mlody@kao@sidenote[#1][#2]{#3}%
+  }%
+}
+\makeatother
+
 \setkomafont{section}{\normalfont\sffamily\bfseries\color{neoblue}}
 \setkomafont{subsection}{\normalfont\sffamily\bfseries\color{neoblue}}
 \setkomafont{subsubsection}{\normalfont\sffamily\bfseries\color{neoblue}}
