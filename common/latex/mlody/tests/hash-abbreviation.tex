@@ -1,0 +1,15 @@
+\documentclass{article}
+
+\usepackage{mlody-command}
+
+\begin{document}
+
+% The REPL hands over every digit of a digest and the page shows a prefix of
+% it. The second line is a hash left at the legacy sixteen-digit width, which
+% the REPL passes through as ordinary text because it already fits a line.
+\begin{mlodyreploutput}
+\mlodyreplline{sha256:\mlodyreplhash{7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78}}
+\mlodyreplline{0123456789abcdef}
+\end{mlodyreploutput}
+
+\end{document}

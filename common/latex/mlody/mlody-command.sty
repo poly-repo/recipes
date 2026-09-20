@@ -124,6 +124,9 @@ local function mlody_command_plain_transcript(text)
   end
   local plain = table.concat(transcript_lines, "\n")
   plain = plain:gsub("\\mlodyreplspace%s*{}", " ")
+  -- Restore the whole digest: the page abbreviates it, but an expected
+  -- diagnostic is matched against what the command actually printed.
+  plain = plain:gsub("\\mlodyreplhash%s*{(%x+)}", "%1")
   return plain:gsub("\\_", "_"):gsub("%s+$", "")
 end
 
@@ -246,7 +249,7 @@ local function mlody_command_cache_key(
     show_load_summary, show_execution_summary, expected_failure)
   local hash = 2166136261
   local backend_signature = backend == "haskell"
-    and "cabal-run-v0-latex-output-v8"
+    and "cabal-run-v0-latex-output-v9"
     or "bazel-python-cli-v1"
   for _, value in ipairs({
     backend, backend_signature, runtime_root, root,
@@ -1354,6 +1357,14 @@ end
 
 \NewDocumentCommand{\mlodyreplcontrol}{m}
   {\textbackslash{}x#1}
+
+% How much of a hash the page shows. The REPL hands over all sixty-four
+% hexadecimal digits, which neither fit a transcript line nor break across
+% one; a prefix is enough to tell two digests apart on facing pages.
+\int_const:Nn \c__mlody_command_hash_prefix_int {6}
+
+\NewDocumentCommand{\mlodyreplhash}{m}
+  {\str_range:nnn {#1} {1} {\c__mlody_command_hash_prefix_int}…}
 
 \cs_new_protected:Npn \mlody_command_render_asset:n #1
   {
