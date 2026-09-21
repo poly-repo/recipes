@@ -35,6 +35,52 @@
   tocpagenumberformat=\Large\sffamily\bfseries\hypersetup{linkcolor=neoorange}\color{neoorange}
 ]{part}
 
+% Keep the short title in the TOC and give printed part openings a small,
+% structured subtitle block.  The wrapper delegates numbering, labels, and
+% the optional TOC entry to KOMA's ordinary \part command, so other consumers
+% can continue to use \part unchanged.
+\newcommand{\mlodybookpartqualifierfont}{%
+  \normalfont\large\sffamily\mdseries\color{neoorange}%
+}
+\newcommand{\mlodybookpartdescriptionfont}{%
+  \normalfont\normalsize\itshape\mdseries\color{neoblue!70!black}%
+}
+\newif\ifmlodybookstructuredpart
+\let\mlodybookoriginalpartlineswithprefixformat\partlineswithprefixformat
+\renewcommand{\partlineswithprefixformat}[3]{%
+  \ifmlodybookstructuredpart
+    % KOMA passes the part number and printed heading separately.  Give their
+    % shared box the physical page width instead of the narrower text column.
+    \makebox[\linewidth][l]{%
+      \hspace*{-\dimexpr 1in + \hoffset + \oddsidemargin\relax}%
+      \begin{minipage}{\paperwidth}
+        \centering #2#3
+      \end{minipage}%
+    }%
+  \else
+    \mlodybookoriginalpartlineswithprefixformat{#1}{#2}{#3}%
+  \fi
+}
+\NewDocumentCommand{\mlodybookpart}{m m m}{%
+  \mlodybookstructuredparttrue
+  \part[#1]{%
+    #1\par
+    \vspace{0.5\baselineskip}%
+    {\mlodybookpartqualifierfont #2\par}%
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[
+        anchor=south west,
+        inner sep=0pt,
+        text width=0.68\paperwidth,
+        align=left,
+        xshift=0.12\paperwidth,
+        yshift=0.12\paperheight
+      ] at (current page.south west) {\mlodybookpartdescriptionfont #3};
+    \end{tikzpicture}%
+  }%
+  \mlodybookstructuredpartfalse
+}
+
 \newtcolorbox{mlodyminitocbox}{
   enhanced,
   breakable=false,
@@ -163,6 +209,10 @@
   \dimexpr \kaochapterbannerheight + 1.5\baselineskip\relax
 }
 
+% Leave a readable gap between the chapter mini-TOC and the first sidenote.
+\newlength{\mlodychaptertocseparation}
+\setlength{\mlodychaptertocseparation}{2.5\baselineskip}
+
 \makeatletter
 \newcommand{\mlodypreparechaptertoc}{%
   \mlodysavecurrentanchor
@@ -172,6 +222,7 @@
     \dimexpr \ht\mlodychaptertocbox + \dp\mlodychaptertocbox\relax
   \@tempdima=\dimexpr
     \mlodychaptertocoffset + \mlodychaptertocheight + \marginparpush
+    + \mlodychaptertocseparation
     - 1in - \voffset - \topmargin - \headheight - \headsep\relax
   \ifdim\@tempdima>\z@
     \global\@mparbottom\@tempdima
