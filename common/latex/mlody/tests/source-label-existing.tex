@@ -1,0 +1,15 @@
+\PassOptionsToPackage{highlightmode=immediate}{minted}
+\documentclass{article}
+\usepackage{mlody-code}
+\usepackage{mlody-command}
+
+\mlodycommandsetup{
+  repo-root=../../../..,
+  cache-root=/tmp/mlody-command-source-label-existing-cache
+}
+
+\begin{document}
+\mlodysource[
+  workspace-root=../../../../mlody/haskell/workspaces
+]{hooli}{//common/locations:http}
+\end{document}

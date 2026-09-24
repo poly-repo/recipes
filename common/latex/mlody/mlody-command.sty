@@ -483,7 +483,8 @@ end
 
 local function mlody_prepare_steps_impl(
     backend, workspace_root, root, steps, assets,
-    show_load_summary, show_execution_summary, expected_failure)
+    show_load_summary, show_execution_summary, expected_failure,
+    allow_missing_source_label)
   mlody_command_require_configuration()
   assets = assets or {}
   expected_failure = expected_failure or ""
@@ -548,11 +549,28 @@ local function mlody_prepare_steps_impl(
     if expected_failure == "" then
       outcome_matches = ok
       if not ok then
-        tex.error("mlody command failed", {
-          "Command: " .. shell_command,
-          "Exit code: " .. tostring(code),
-          "Captured output was written to " .. output_path .. ".",
-        })
+        local plain_output = mlody_command_plain_transcript(output)
+        local missing_label = plain_output:find("No entity named ", 1, true)
+          and plain_output:find(" is loaded in ", 1, true)
+        if allow_missing_source_label and missing_label then
+          texio.write_nl(
+            "term and log",
+            "MLody source label not found (exit code " .. tostring(code) .. "): "
+              .. shell_command
+          )
+          texio.write_nl(
+            "term and log",
+            "Captured MLody diagnostic: " .. output_path
+          )
+          tex.sprint("\\mlodysourcemarkmissing")
+          return
+        else
+          tex.error("mlody command failed", {
+            "Command: " .. shell_command,
+            "Exit code: " .. tostring(code),
+            "Captured output was written to " .. output_path .. ".",
+          })
+        end
       end
     elseif ok then
       tex.error("mlody command unexpectedly succeeded", {
@@ -652,12 +670,14 @@ end
 
 function mlody_prepare_steps(
     backend, workspace_root, root, steps, assets,
-    show_load_summary, show_execution_summary, expected_failure)
+    show_load_summary, show_execution_summary, expected_failure,
+    allow_missing_source_label)
   assets = assets or {}
   local ok, err = xpcall(function()
     mlody_prepare_steps_impl(
       backend, workspace_root, root, steps, assets,
-      show_load_summary, show_execution_summary, expected_failure
+      show_load_summary, show_execution_summary, expected_failure,
+      allow_missing_source_label
     )
   end, debug.traceback)
   if not ok then
@@ -676,7 +696,8 @@ end
 
 function mlody_prepare_command(
     backend, workspace_root, root, command,
-    show_load_summary, show_execution_summary, expected_failure)
+    show_load_summary, show_execution_summary, expected_failure,
+    allow_missing_source_label)
   return mlody_prepare_steps(
     backend,
     workspace_root,
@@ -685,7 +706,8 @@ function mlody_prepare_command(
     {},
     show_load_summary,
     show_execution_summary,
-    expected_failure
+    expected_failure,
+    allow_missing_source_label
   )
 end
 \end{luacode*}
@@ -704,6 +726,7 @@ end
 \tl_new:N \l_mlody_command_body_tl
 \tl_new:N \l_mlody_command_expected_failure_tl
 \tl_new:N \l_mlody_source_dependency_mode_tl
+\tl_new:N \l_mlody_source_label_tl
 \tl_new:N \l_mlody_command_item_tl
 \tl_new:N \l_mlody_command_lua_steps_tl
 \tl_new:N \l_mlody_command_lua_assets_tl
@@ -716,6 +739,12 @@ end
 \bool_new:N \l_mlody_command_show_load_summary_bool
 \bool_new:N \l_mlody_command_show_execution_summary_bool
 \bool_new:N \l_mlody_command_options_valid_bool
+\bool_new:N \l_mlody_source_found_bool
+
+% Lua strings are tokenized with normal LaTeX catcodes, so the callback name
+% intentionally contains letters only rather than expl3 underscores or a colon.
+\cs_new_protected:Npn \mlodysourcemarkmissing
+  {\bool_set_false:N \l_mlody_source_found_bool}
 
 \keys_define:nn {mlody/command}
   {
@@ -856,9 +885,33 @@ end
     }
   }
 
+\cs_new_protected:Npn \mlody_source_render_missing:
+  {
+    \PackageWarning{mlody-command}
+      {MLody~source~label~not~found:~\tl_to_str:V
+        \l_mlody_source_label_tl}
+    \begin{tcolorbox}[
+      enhanced,
+      boxrule=1pt,
+      colframe=red!80!black,
+      colback=red!8!white,
+      coltext=red!70!black,
+      sharp~corners,
+      width=\linewidth,
+      before~skip=\smallskipamount,
+      after~skip=\smallskipamount
+    ]
+      \sffamily\bfseries\color{red!80!black}
+      LABEL~NOT~FOUND\\[0.35em]
+      \normalfont\ttfamily Requested~label:
+      \tl_to_str:V \l_mlody_source_label_tl
+    \end{tcolorbox}
+  }
+
 \cs_new_protected:Npn \mlody_source_render:
   {
     \tl_if_blank:VTF \l_mlody_command_workspace_root_tl {} {
+      \bool_set_true:N \l_mlody_source_found_bool
       \mlody_command_configure_lua:
       \directlua{
         mlody_prepare_command(
@@ -869,11 +922,14 @@ end
           \bool_if:NTF \l_mlody_command_show_load_summary_bool
             {true}{false},
           false,
-          ""
+          "",
+          true
         )
       }%
       \par
-      \input{\mlodycommandoutputpath}
+      \bool_if:NTF \l_mlody_source_found_bool
+        {\input{\mlodycommandoutputpath}}
+        {\mlody_source_render_missing:}
     }
   }
 
@@ -1133,6 +1189,7 @@ end
 
 \cs_new_protected:Npn \mlody_source_set_body:n #1
   {
+    \tl_set:Nn \l_mlody_source_label_tl {#1}
     \tl_set:Nn \l_mlody_command_body_tl {:dump~source}
     \tl_if_eq:NnT \l_mlody_source_dependency_mode_tl {significant}
       {
