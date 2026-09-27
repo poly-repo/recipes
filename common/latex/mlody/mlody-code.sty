@@ -38,6 +38,8 @@
 \def\mlody@whitespacetype{+w}
 \def\mlody@keywordtype{k}
 \def\mlody@operatortype{o}
+\def\mlody@errortype{err}
+\def\mlody@namespacetype{n+nn}
 \def\mlody@scripttext{script}
 \def\mlody@equalstext{=}
 \def\mlody@pipetext{|}
@@ -130,6 +132,30 @@
   \fi
 }
 
+% An MLody module path sits where the Haskell lexer expects a Haskell module
+% name, so `import ///a/b' is read in that lexer's module-name state: every
+% slash becomes an error token and the first segment becomes a namespace.  The
+% same path is read as an operator and a plain name in `from ///a/b import c',
+% where `import' is no longer in initial position.  Normalize the module-name
+% state onto those ordinary faces so both spellings of a path render alike.  An
+% error token in an MLody listing is an artifact of borrowing the Haskell lexer,
+% never an MLody error, so it must not be set in the error face.  Script bodies
+% are left alone; they already render every such token neutrally.
+\newcommand{\mlody@codepygnormalize}[2]{%
+  \def\mlody@currenttype{#1}%
+  \ifmlody@inscript
+    \mlody@codepyg{#1}{#2}%
+  \else
+    \ifx\mlody@currenttype\mlody@errortype
+      \mlody@codepyg{o}{#2}%
+    \else\ifx\mlody@currenttype\mlody@namespacetype
+      \mlody@codepyg{n}{#2}%
+    \else
+      \mlody@codepyg{#1}{#2}%
+    \fi\fi
+  \fi
+}
+
 \newcommand{\mlodycodeformat}{%
   \mlodycodefontfeatures
   \ifnum\value{FancyVerbLine}=1\relax
@@ -146,7 +172,7 @@
     \mlody@savedformattext{##1}%
   }%
   \let\mlody@savedpyg\PYG
-  \def\PYG##1##2{\mlody@codepyg{##1}{##2}}%
+  \def\PYG##1##2{\mlody@codepygnormalize{##1}{##2}}%
 }
 \makeatother
 
