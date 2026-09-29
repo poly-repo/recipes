@@ -1,0 +1,32 @@
+\PassOptionsToPackage{highlightmode=immediate}{minted}
+\documentclass{article}
+\usepackage{mlody-code}
+\usepackage{mlody-command}
+
+\mlodycommandsetup{
+  repo-root=../../../..,
+  cache-root=/tmp/mlody-command-source-wide-cache
+}
+
+\begin{document}
+% The default remains narrow for backwards compatibility.
+\mlodysource[workspace-root=../../../../mlody/haskell/workspaces]
+  {hooli}{//common/locations:http}
+
+% Explicit false is equivalent to the default and retains source options.
+\mlodysource[
+  workspace-root=../../../../mlody/haskell/workspaces,
+  wide=false,
+  dependencies=significant
+]
+  {hooli}{//common/locations:http}
+
+% Wide source listings use the same right-margin-spanning environment as
+% \mlodycommand.
+\mlodysource[
+  workspace-root=../../../../mlody/haskell/workspaces,
+  wide=true,
+  dependencies=significant
+]
+  {hooli}{//common/locations:http}
+\end{document}

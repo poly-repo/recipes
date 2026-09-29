@@ -740,6 +740,7 @@ end
 \bool_new:N \l_mlody_command_show_execution_summary_bool
 \bool_new:N \l_mlody_command_options_valid_bool
 \bool_new:N \l_mlody_source_found_bool
+\bool_new:N \l_mlody_source_wide_bool
 
 % Lua strings are tokenized with normal LaTeX catcodes, so the callback name
 % intentionally contains letters only rather than expl3 underscores or a colon.
@@ -908,6 +909,23 @@ end
     \end{tcolorbox}
   }
 
+\cs_new_protected:Npn \mlody_source_render_found:
+  {
+    % Source arguments were scanned with % as an ordinary character;
+    % generated minted code must read it as a comment again.
+    \char_set_catcode_comment:N \%
+    \bool_if:NTF \l_mlody_source_wide_bool
+      {
+        \begin{widepar}
+        % FancyVerb derives its frame from \hsize, whereas widepar
+        % changes \linewidth. Keep the minted source frame in step.
+        \hsize=\linewidth\relax
+        \input{\mlodycommandoutputpath}
+        \end{widepar}
+      }
+      {\input{\mlodycommandoutputpath}}
+  }
+
 \cs_new_protected:Npn \mlody_source_render:
   {
     \tl_if_blank:VTF \l_mlody_command_workspace_root_tl {} {
@@ -928,7 +946,7 @@ end
       }%
       \par
       \bool_if:NTF \l_mlody_source_found_bool
-        {\input{\mlodycommandoutputpath}}
+        {\mlody_source_render_found:}
         {\mlody_source_render_missing:}
     }
   }
@@ -1061,6 +1079,7 @@ end
     \bool_set_true:N \l_mlody_command_include_assets_bool
     \bool_set_false:N \l_mlody_command_show_load_summary_bool
     \bool_set_false:N \l_mlody_command_show_execution_summary_bool
+    \bool_set_false:N \l_mlody_source_wide_bool
     \bool_set_true:N \l_mlody_command_options_valid_bool
   }
 
@@ -1106,7 +1125,7 @@ end
         \MessageBreak or~expected-failure
         \MessageBreak for~MLody~commands~and
         \MessageBreak
-        sessions;~\string\mlodysource\space also~accepts~dependencies.
+        sessions;~\string\mlodysource\space also~accepts~dependencies~and~wide.
       }
     \bool_set_false:N \l_mlody_command_options_valid_bool
   }
@@ -1127,6 +1146,7 @@ end
     workspace-root .tl_set:N = \l_mlody_command_workspace_root_tl,
     load-summary .code:n = \mlody_command_set_load_summary:n {#1},
     dependencies .code:n = \mlody_source_set_dependency_mode:n {#1},
+    wide .bool_set:N = \l_mlody_source_wide_bool,
     unknown .code:n = \mlody_command_unknown_option:n {#1},
   }
 
