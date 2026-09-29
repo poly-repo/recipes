@@ -88,7 +88,11 @@
       \fi
     \fi
     \ifmlody@indoccomment
-      \mlody@savedpyg{c+c1}{#2}%
+      % Keep the comment face, but make every token on the logical source
+      % line bold.  fvextra may render one logical line in several visual
+      % chunks when breaklines is enabled; applying the font to each token
+      % therefore carries the emphasis across those continuations too.
+      {\bfseries\mlody@savedpyg{c+c1}{#2}}%
     \else
     \mlody@savedpyg{#1}{#2}%
     \ifcase\mlody@scriptstage

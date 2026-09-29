@@ -11,6 +11,9 @@
 \newcount\mlody@testcomments
 \newcount\mlody@testkeywords
 \newcount\mlody@testscript
+\newcount\mlody@testboldcomments
+\newcount\mlody@testordinarycomments
+\edef\mlody@testboldseries{\bfdefault}
 \let\mlody@testneutral\mlody@renderneutral
 \renewcommand{\mlody@renderneutral}[1]{%
   \def\mlody@testtext{#1}%
@@ -38,7 +41,21 @@
       \ifx\mlody@testtype\mlody@testcommenttype\else
         \PackageError{comment-style}{Read is not a comment}{Documentation comments must use c+c1.}%
       \fi
+      \ifx\f@series\mlody@testboldseries
+        \global\advance\mlody@testboldcomments by 1
+      \else
+        \PackageError{comment-style}{Documentation comment is not bold}{The complete --| logical line must be bold.}%
+      \fi
       \global\advance\mlody@testcomments by 1
+    \fi
+    \ifx\mlody@testtype\mlody@testcommenttype
+      \ifmlody@indoccomment\else
+        \ifx\f@series\mlody@testboldseries
+          \PackageError{comment-style}{Ordinary comment became bold}{Only --| comments should be bold.}%
+        \else
+          \global\advance\mlody@testordinarycomments by 1
+        \fi
+      \fi
     \fi
     \ifx\mlody@testtext\mlody@testcommand
       \ifx\mlody@testtype\mlody@testcommenttype\else
@@ -84,6 +101,12 @@ value next_listing :: string
 \makeatletter
 \ifnum\mlody@testcomments<3
   \PackageError{comment-style}{Documentation comment checks did not run}{Expected all three documentation comments.}%
+\fi
+\ifnum\mlody@testboldcomments<3
+  \PackageError{comment-style}{Documentation comment boldness checks did not run}{Expected all three documentation comments to be bold.}%
+\fi
+\ifnum\mlody@testordinarycomments<1
+  \PackageError{comment-style}{Ordinary comment checks did not run}{Expected the ordinary comment to remain non-bold.}%
 \fi
 \ifnum\mlody@testkeywords<3
   \PackageError{comment-style}{Code checks did not run}{Expected value declarations after comments and in the next listing.}%
