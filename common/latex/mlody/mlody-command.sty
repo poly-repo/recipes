@@ -405,8 +405,12 @@ end
 
 local function mlody_command_haskell_invocation(
     root, steps, show_load_summary, show_execution_summary)
+  local selected_repl = os.getenv("MLODY_HASKELL_REPL") or ""
+  local launcher = selected_repl ~= ""
+    and mlody_command_shell_quote(selected_repl)
+    or "cabal run -v0 omega-mlody-repl --"
   local parts = {
-    "cabal run -v0 omega-mlody-repl --",
+    launcher,
     "--root " .. mlody_command_shell_quote(root),
   }
   for _, step in ipairs(steps) do
