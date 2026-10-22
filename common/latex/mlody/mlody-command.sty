@@ -144,6 +144,34 @@ local function mlody_command_log_expected_failure_mismatch(
   texio.write_nl("term and log", "  Captured output: " .. output_path)
 end
 
+local function mlody_command_render_failure_inline(
+    summary, diagnostic, output_path, code, shell_command)
+  local diagnostic_path = output_path .. ".error.txt"
+  local plain_diagnostic = mlody_command_plain_transcript(diagnostic or "")
+  if plain_diagnostic == "" then
+    plain_diagnostic = "The command produced no diagnostic output."
+  end
+  mlody_command_write_all(
+    diagnostic_path,
+    summary .. "\n\n" .. plain_diagnostic .. "\n"
+  )
+  texio.write_nl("term and log", "")
+  texio.write_nl(
+    "term and log",
+    "MLody command failure rendered inline (exit code "
+      .. tostring(code or "unavailable") .. "): "
+      .. tostring(shell_command or "command unavailable")
+  )
+  texio.write_nl("term and log", "Captured diagnostic: " .. diagnostic_path)
+  tex.sprint("\\mlodycommandmarkfailed")
+  tex.sprint(
+    "\\gdef\\mlodycommanderrorcode{" .. tostring(code or "unavailable") .. "}"
+  )
+  tex.sprint(
+    "\\gdef\\mlodycommanderrorpath{" .. diagnostic_path .. "}"
+  )
+end
+
 local function mlody_command_hash_update(hash, value)
   local next_hash = hash
   local text = tostring(value or "")
@@ -547,7 +575,13 @@ local function mlody_prepare_steps_impl(
       )
     end, debug.traceback)
     mlody_command_cleanup_assets(created_files, created_dirs)
-    if not run_ok then error(output) end
+    if not run_ok then
+      mlody_command_render_failure_inline(
+        "The MLody command could not be prepared or launched.",
+        tostring(output), output_path, nil, invocation
+      )
+      return
+    end
     mlody_command_write_all(output_path, output)
     local outcome_matches = false
     if expected_failure == "" then
@@ -569,19 +603,20 @@ local function mlody_prepare_steps_impl(
           tex.sprint("\\mlodysourcemarkmissing")
           return
         else
-          tex.error("mlody command failed", {
-            "Command: " .. shell_command,
-            "Exit code: " .. tostring(code),
-            "Captured output was written to " .. output_path .. ".",
-          })
+          mlody_command_render_failure_inline(
+            "The MLody command failed instead of producing the expected output.",
+            output, output_path, code, shell_command
+          )
+          return
         end
       end
     elseif ok then
-      tex.error("mlody command unexpectedly succeeded", {
-        "Expected diagnostic fragment: " .. expected_failure,
-        "Command: " .. shell_command,
-        "Captured output was written to " .. output_path .. ".",
-      })
+      mlody_command_render_failure_inline(
+        "The command unexpectedly succeeded. Expected diagnostic fragment: "
+          .. expected_failure,
+        output, output_path, code, shell_command
+      )
+      return
     else
       local plain_output = mlody_command_plain_transcript(output)
       outcome_matches = plain_output:find(expected_failure, 1, true) ~= nil
@@ -589,11 +624,12 @@ local function mlody_prepare_steps_impl(
         mlody_command_log_expected_failure_mismatch(
           expected_failure, plain_output, output_path
         )
-        tex.error("mlody command failed differently than expected", {
-          "Expected diagnostic fragment: " .. expected_failure,
-          "Exit code: " .. tostring(code),
-          "Captured output was written to " .. output_path .. ".",
-        })
+        mlody_command_render_failure_inline(
+          "The command failed differently than expected. Expected diagnostic fragment: "
+            .. expected_failure,
+          output, output_path, code, shell_command
+        )
+        return
       end
     end
     if outcome_matches then
@@ -743,6 +779,7 @@ end
 \bool_new:N \l_mlody_command_show_load_summary_bool
 \bool_new:N \l_mlody_command_show_execution_summary_bool
 \bool_new:N \l_mlody_command_options_valid_bool
+\bool_new:N \l_mlody_command_failed_bool
 \bool_new:N \l_mlody_source_found_bool
 \bool_new:N \l_mlody_source_wide_bool
 
@@ -750,6 +787,8 @@ end
 % intentionally contains letters only rather than expl3 underscores or a colon.
 \cs_new_protected:Npn \mlodysourcemarkmissing
   {\bool_set_false:N \l_mlody_source_found_bool}
+\cs_new_protected:Npn \mlodycommandmarkfailed
+  {\bool_set_true:N \l_mlody_command_failed_bool}
 
 \keys_define:nn {mlody/command}
   {
@@ -795,9 +834,33 @@ end
       {MLody\hfill\tl_to_str:N \l_mlody_command_root_tl}
   }
 
+\cs_new_protected:Npn \mlody_command_render_failure:n #1
+  {
+    \begin{tcolorbox}[
+      enhanced,
+      breakable,
+      boxrule=2pt,
+      colframe=red!90!black,
+      colback=red!12!white,
+      coltext=red!85!black,
+      sharp~corners,
+      width=\linewidth,
+      before~skip=\smallskipamount,
+      after~skip=\smallskipamount
+    ]
+      \sffamily\bfseries\Large MLody~#1~failed\\[0.4em]
+      \normalsize The~expected~output~could~not~be~generated.\\[0.25em]
+      \normalfont\ttfamily\footnotesize Exit~code:~\mlodycommanderrorcode
+      \par\smallskip
+      \VerbatimInput[fontsize=\footnotesize,breaklines=true]
+        {\mlodycommanderrorpath}
+    \end{tcolorbox}
+  }
+
 \cs_new_protected:Npn \mlody_command_render_python:
   {
     \tl_if_blank:VTF \l_mlody_command_workspace_tl {} {
+      \bool_set_false:N \l_mlody_command_failed_bool
       \par\medskip
       \Needspace*{\mlodycommandkeepwithoutputspace}
       \begin{widepar}
@@ -813,12 +876,16 @@ end
           ""
         )
       }%
-      \begin{mlodycommandlinebox}[
-        title={mlody~\tl_to_str:N \l_mlody_command_body_tl}
-      ]
-        \VerbatimInput[fontsize=\footnotesize,breaklines=true]
-          {\mlodycommandoutputpath}
-      \end{mlodycommandlinebox}
+      \bool_if:NTF \l_mlody_command_failed_bool
+        {\mlody_command_render_failure:n {command}}
+        {
+          \begin{mlodycommandlinebox}[
+            title={mlody~\tl_to_str:N \l_mlody_command_body_tl}
+          ]
+            \VerbatimInput[fontsize=\footnotesize,breaklines=true]
+              {\mlodycommandoutputpath}
+          \end{mlodycommandlinebox}
+        }
       \par\smallskip
       \end{widepar}
       \par\medskip
@@ -839,6 +906,7 @@ end
             }
         }
         {
+          \bool_set_false:N \l_mlody_command_failed_bool
           \tl_set:Nx \l_mlody_command_lua_steps_tl {\c_left_brace_str}
           \seq_map_inline:Nn \l_mlody_command_haskell_steps_seq {##1}
           \tl_put_right:Nx \l_mlody_command_lua_steps_tl {\c_right_brace_str}
@@ -863,26 +931,30 @@ end
               [====[\tl_to_str:N \l_mlody_command_expected_failure_tl]====]
             )
           }%
-          \begin{mlodycommandlinebox}[title={\mlody_command_title:}]
-            \bool_if:NT \l_mlody_command_include_assets_bool
-              {
-                \int_step_inline:nn {\mlodycommandassetcount}
-                  {\mlody_command_render_asset:n {##1}}
-                \int_compare:nNnT {\mlodycommandassetcount} > {0}
+          \bool_if:NTF \l_mlody_command_failed_bool
+            {\mlody_command_render_failure:n {command}}
+            {
+              \begin{mlodycommandlinebox}[title={\mlody_command_title:}]
+                \bool_if:NT \l_mlody_command_include_assets_bool
                   {
-                    \group_begin:
-                    \tcbset{segmentation~style={solid}}
-                    \tcbline
-                    \group_end:
+                    \int_step_inline:nn {\mlodycommandassetcount}
+                      {\mlody_command_render_asset:n {##1}}
+                    \int_compare:nNnT {\mlodycommandassetcount} > {0}
+                      {
+                        \group_begin:
+                        \tcbset{segmentation~style={solid}}
+                        \tcbline
+                        \group_end:
+                      }
                   }
-              }
-            \int_step_inline:nn {\mlodycommandoutputcount}
-              {
-                \mlody_command_render_step_divider:n {##1}
-                \mlody_command_render_step_header:n {##1}
-                \input{\use:c {mlodycommandoutputpath@##1}}
-              }
-          \end{mlodycommandlinebox}
+                \int_step_inline:nn {\mlodycommandoutputcount}
+                  {
+                    \mlody_command_render_step_divider:n {##1}
+                    \mlody_command_render_step_header:n {##1}
+                    \input{\use:c {mlodycommandoutputpath@##1}}
+                  }
+              \end{mlodycommandlinebox}
+            }
           \par\smallskip
           \end{widepar}
           \par\medskip
@@ -933,6 +1005,7 @@ end
 \cs_new_protected:Npn \mlody_source_render:
   {
     \tl_if_blank:VTF \l_mlody_command_workspace_root_tl {} {
+      \bool_set_false:N \l_mlody_command_failed_bool
       \bool_set_true:N \l_mlody_source_found_bool
       \mlody_command_configure_lua:
       \directlua{
@@ -949,9 +1022,13 @@ end
         )
       }%
       \par
-      \bool_if:NTF \l_mlody_source_found_bool
-        {\mlody_source_render_found:}
-        {\mlody_source_render_missing:}
+      \bool_if:NTF \l_mlody_command_failed_bool
+        {\mlody_command_render_failure:n {source}}
+        {
+          \bool_if:NTF \l_mlody_source_found_bool
+            {\mlody_source_render_found:}
+            {\mlody_source_render_missing:}
+        }
     }
   }
 
@@ -1574,6 +1651,8 @@ end
 \newcommand{\mlodycommandoutputpath}{}
 \newcommand{\mlodycommandoutputcount}{1}
 \newcommand{\mlodycommandassetcount}{0}
+\newcommand{\mlodycommanderrorcode}{}
+\newcommand{\mlodycommanderrorpath}{}
 \newlength{\mlodycommandkeepwithoutputspace}
 \setlength{\mlodycommandkeepwithoutputspace}{14\baselineskip}
 

@@ -32,5 +32,25 @@ assert(empty(parts("", 1)[1]))
 local middle = parts(fragment .. "\n" .. marker .. "\n" .. marker .. "\n" .. fragment, 3)
 assert(empty(middle[2]))
 assert(not pcall(function() parts(fragment, 2) end))
-print("8 command-transcript checks passed")
+
+local printed = {}
+texio = {write_nl = function() end}
+tex = {sprint = function(value) printed[#printed + 1] = value end}
+local failure_path = "/tmp/mlody-command-inline-failure-test.txt"
+mlody_command_render_failure_inline(
+  "Expected output unavailable.",
+  "\\begin{mlodyreploutput}\n\\mlodyreplline{intentional failure}\n\\end{mlodyreploutput}",
+  failure_path,
+  17,
+  "intentional-test-command"
+)
+local failure = assert(io.open(failure_path .. ".error.txt", "r"))
+local failure_text = failure:read("*a")
+failure:close()
+os.remove(failure_path .. ".error.txt")
+assert(failure_text:find("Expected output unavailable.", 1, true))
+assert(failure_text:find("intentional failure", 1, true))
+assert(table.concat(printed, "\n"):find("\\mlodycommandmarkfailed", 1, true))
+assert(table.concat(printed, "\n"):find("mlodycommanderrorcode{17}", 1, true))
+print("12 command-transcript checks passed")
 ]==], "command-transcripts"))()
