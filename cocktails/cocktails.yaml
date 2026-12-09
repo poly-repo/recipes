@@ -26,21 +26,17 @@ steps:
 
 notes: Spicy Margarita w/ jalapeno and spicy salt
 
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-360
+# History reference: https://www.diffordsguide.com/g/1138/margarita-cocktail/origins-and-history
 history: |
-  The Margarita, a classic cocktail of tequila, orange liqueur, and lime
-  juice, likely originated in the late 1930s to 1940s in Mexico as a
-  tequila-based variation of the popular "Daisy" cocktail (Margarita is
-  Spanish for "Daisy"). While multiple legends exist—including inventors
-  like Carlos Herrera (1938), Don Carlos (1941), and Margarita Sames
-  (1948)—its true origin is a mix of folklore and the era's popularity
-  of tequila-lime drinks.
-
-  The drink was heavily popularized in the U.S. in the 1950s and 60s, quickly becoming an iconic tequila cocktail. 
+  Fresh lime leads, followed by the orange peel notes of Cointreau and the
+  earthy bite of tequila. A salted rim makes the sharp, dry finish feel
+  rounder.
 
   # Key Historical Points
-  - The "Tequila Daisy" Root: The drink likely emerged in the 1930s, with a "Tequila Daisy" mentioned in 1936, translating to "Margarita" in Spanish.
-  - Prohibition Influence: Many stories place the invention in Baja California or Tijuana during the 1930s-40s, where American tourists sought legal alcohol.
-  - Earliest Mentions: The first known recipe for a cocktail named "Margarita" appeared in the December 1953 issue of Esquire magazine, and a 1937 Café Royal Cocktail Book featured a similar drink called the "Picador". 
+  - The 1937 Café Royal Cocktail Book printed essentially the same trio as a Picador.
+  - In 1953, a California newspaper described a salt-rimmed Margarita from Ensenada, and Esquire published a recipe that December.
+  - Margarita means daisy in Spanish. The tequila Daisy connection is plausible, and the inventor remains disputed.
 ---
 cocktail: Espresso Martini
 image: assets/images/espresso_martini.jpg
@@ -75,59 +71,66 @@ steps:
 
 notes: (alternative)  Vodka 2oz, Coffee Liqueur .5oz, Simple Syrup .25oz and no saline. Saline is 20s salt/80g water.
 
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-307
+# History reference: https://www.gq-magazine.co.uk/article/espresso-martini-vodka-cocktail
 history: |
-  The Espresso Martini was created by legendary bartender Dick Bradsell 
-  at Fred’s Club in London in the late 1980s. According to industry lore, 
-  a famous model walked in and asked for a drink that would "wake me up, 
-  and then [mess] me up." 
+  Fresh espresso gives the drink its roasted bitterness and a foam cap.
+  Coffee liqueur sweetens the middle, while vodka adds strength without
+  covering the coffee.
 
   # Key Historical Points
-  - Original Name: It was originally called the "Vodka Espresso" and later the "Pharmaceutical Stimulant" before settling on Espresso Martini.
-  - The Froth: The iconic foam (crema) is achieved by the proteins in the coffee reacting with the aeration from a hard shake.
-  - Modern Popularity: While it peaked in the 90s, it has seen a massive global resurgence in the 2020s, becoming a staple on modern cocktail menus.
+  - London bartender Dick Bradsell developed the drink during the 1980s as the Vodka Espresso.
+  - He later served a variation called the Pharmaceutical Stimulant at London's Pharmacy.
+  - The familiar name refers to the stemmed glass. The drink belongs to the shaken coffee cocktail family.
 ---
-cocktail: Barbados Surprise (Simple)
+cocktail: Barbados Surprise
+image: assets/images/barbados_surprise.jpeg
+source_url: https://tipsybartender.com/recipe/barbados-surprise
 
 ingredients:
-  - name: Rum
-    amount: 2.0
+  - name: Grenadine
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Orange Juice
+    amount: 2
+    unit: oz
+    abv: 0
+  - name: White Rum
+    amount: 2
     unit: oz
     abv: 40
   - name: Blue Curaçao
     amount: 0.5
     unit: oz
     abv: 25
-  - name: Orange Juice
-    amount: 3
-    unit: oz
-    abv: 0
-  - name: Grenadine
-    amount: 0.5
-    unit: oz
-    abv: 0
 
-process: build
+base: rum
+process: layer
 glass: highball
-garnish: orange slice or cherry
+garnish: orange wheel
 
 steps:
-  - "Fill a highball glass with ice."
-  - "Add rum, blue curaçao, and orange juice."
-  - "Stir gently to combine."
-  - "Slowly pour grenadine down the side to create a layered 'sunrise' effect."
-  - "Garnish with an orange slice or cherry."
+  - "Pour the grenadine into a highball glass, then gently add ice."
+  - "Pour the orange juice slowly over the back of a bar spoon."
+  - "Mix the rum and blue curaçao separately, then float them over the juice."
+  - "Garnish with an orange wheel and serve without stirring."
 
-notes: |
-  For a stronger drink, increase rum to 2.5 oz.
-  For a more dramatic gradient, do not stir after adding grenadine.
+notes: Chill the ingredients and pour each layer slowly to keep the colors distinct.
 
+# History reference: https://thehomecocktail.club/2021/06/17/barbados-surprise/
+# History reference: https://tipsybartender.com/recipe/barbados-surprise
 history: |
-  This simplified version borrows from Caribbean rum drinks and the visual style of
-  a Tequila Sunrise. The “surprise” comes from the layered colors—blue curaçao,
-  orange juice, and grenadine creating a vibrant tropical gradient reminiscent of
-  a beach sunset (or sunrise).
+  The top tastes of rum and orange peel, the middle of orange juice, and the
+  red base of sweet grenadine. A sip through the layers changes as the glass
+  empties.
+
+  # Key Historical Points
+  - The Home Cocktail Club published a three-layer version in 2021. Tipsy Bartender documents a similar build with a separate blue rum float.
+  - These modern recipes establish how the drink is served. They leave its inventor and place of origin uncertain.
 ---
 cocktail: Paloma
+image: assets/images/paloma.jpeg
 
 ingredients:
   - name: Tequila Blanco
@@ -146,7 +149,7 @@ glass: highball
 garnish: grapefruit wedge and salted rim
 
 steps:
-  - "Rim a highball glass with salt by rubbing a lime wedge along the edge and dipping it into coarse salt."
+  - "Rim a highball glass with salt"
   - "Add the tequila, lime juice, and a pinch of salt to the glass."
   - "Fill the glass with ice and top with grapefruit soda."
   - "Stir gently to combine without losing carbonation."
@@ -154,24 +157,18 @@ steps:
 
 notes: Traditionally made with Jarritos or Squirt soda. Can substitute with fresh grapefruit juice and soda water.
 
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-379
 history: |
-  The Paloma (Spanish for "Dove") is arguably Mexico’s most popular 
-  tequila drink, even surpassing the Margarita in local preference. 
-  While its exact origins are hazy, it is often attributed to Don 
-  Javier Delgado Corona, the legendary owner of La Capilla bar in 
-  Tequila, Mexico.
+  Blanco tequila gives this fizzy highball a grassy edge. Grapefruit soda
+  brings both sweetness and a slight rind bitterness, with lime and the
+  salted rim sharpening the finish.
 
   # Key Historical Points
-  - The Soda Influence: The drink rose to prominence alongside the 
-    availability of grapefruit sodas like Squirt (launched in 1938) 
-    and Jarritos (launched in 1950).
-  - Variations: In many Mexican regions, the drink is served simply 
-    as a mix of tequila and soda in a clay "cantarito" cup.
-  - Global Status: It has transitioned from a humble highball to a 
-    craft cocktail staple, frequently elevated with fresh juices 
-    and agave nectar.
+  - A 1950 Squirt brochure suggested mixing its grapefruit soda with tequila. The soda reached Mexico in 1955.
+  - The combination belongs to a Mexican tradition of tequila with soft drinks. The origin of the finished drink and its name is uncertain.
 ---
 cocktail: Mojito
+image: assets/images/mojito.jpeg
 
 ingredients:
   - name: White Rum
@@ -201,26 +198,20 @@ steps:
   - "Top with club soda and stir gently to lift the mint leaves from the bottom."
   - "Garnish with a generous sprig of fresh mint and a lime wheel."
 
-notes: Avoid over-muddling the mint; you want to release the oils, not shred the leaves into bitter bits.
+notes: Avoid over-muddling the mint
 
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-369
 history: |
-  The Mojito is one of Cuba’s oldest and most famous cocktails. Its 
-  ancestor, "El Draque," was named after Sir Francis Drake and used 
-  aguardiente (a crude rum precursor). By the mid-1800s, with the 
-  rise of modern rum distillation and the Bacardi company, the drink 
-  evolved into the crisp, refreshing Mojito we know today.
+  Mint hits the nose first. Lime keeps the white rum and sugar brisk, and
+  soda stretches the drink into a cool, lightly sparkling highball.
 
   # Key Historical Points
-  - The Hemingway Myth: While Ernest Hemingway is famously linked to 
-    the drink via a quote at La Bodeguita del Medio, many historians 
-    suggest this was a clever marketing ploy by the bar.
-  - Medicinal Roots: Early versions of the drink were used to treat 
-    scurvy and dysentery on ships in the Caribbean.
-  - Global Renaissance: The drink saw a massive surge in international 
-    popularity in the early 2000s, cemented by its appearance in 
-    pop culture and James Bond films.
+  - Juan A. Lasa's 1929 Libro de Cocktail describes a close relative under the name Mojo de Ron.
+  - A 1931 booklet from Havana's Sloppy Joe's lists the drink as a Mojito.
+  - Stories linking it to Sir Francis Drake or to Hemingway's favorite Havana bar are much less securely documented than those printed recipes.
 ---
 cocktail: Negroni
+image: assets/images/negroni.jpeg
 
 ingredients:
   - name: Gin
@@ -248,24 +239,18 @@ steps:
 
 notes: For a better balance, ensure your sweet vermouth is fresh and has been stored in the refrigerator.
 
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-374
 history: |
-  The Negroni is a definitive Italian aperitivo. Legend has it that 
-  it was born in 1919 at Caffè Casoni in Florence, Italy. Count 
-  Camilo Negroni asked his bartender, Fosco Scarselli, to stiffen 
-  his favorite cocktail, the Americano, by replacing the soda water 
-  with gin.
+  Campari gives this stirred aperitivo a firm bitter finish. Sweet vermouth
+  adds spice and body, gin brings juniper, and orange peel brightens the
+  aroma.
 
   # Key Historical Points
-  - The Orange Twist: To differentiate the new drink from the 
-    Americano, the bartender used an orange garnish rather than the 
-    typical lemon.
-  - The "Equal Parts" Rule: The recipe is famous for its simple, 
-    unforgettable 1:1:1 ratio.
-  - Family Legacy: The Negroni family soon founded the Negroni 
-    Distillery in Treviso, producing a ready-made version of the 
-    drink called Antico Negroni 1919.
+  - The Florentine account traces the drink to Fosco Scarselli at Caffè Casoni, who strengthened Count Camillo Negroni's Americano with gin.
+  - A surviving letter from 1920 mentions the drink. The familiar equal-parts formula balances gin, bitter aperitivo and sweet vermouth.
 ---
 cocktail: Aperol Spritz
+image: assets/images/aperol_spritz.jpeg
 
 ingredients:
   - name: Prosecco
@@ -294,25 +279,20 @@ steps:
 
 notes: Pouring the Prosecco before the Aperol helps the drink self-mix, preventing the liqueur from settling at the bottom.
 
+# History reference: https://www.aperol.com/en-au/blog/the-story-of-aperol/
+# History reference: https://www.aperol.com/en-gb/faq/about-spritz/
 history: |
-  The Aperol Spritz is a classic Venetian aperitivo. While the 
-  tradition of adding a "spritz" of water to wine dates back to 
-  the 19th-century Austrian occupation of Northern Italy, the 
-  modern version took off after Aperol was created by the Barbieri 
-  brothers in 1919.
+  Prosecco and soda make it light and bubbly. Aperol gives it a gentle
+  orange bitterness, and an orange slice carries the aroma through the
+  drink.
 
   # Key Historical Points
-  - The 3-2-1 Ratio: The official IBA recipe and the brand's own 
-    marketing popularized the easy-to-remember ratio of 3 parts 
-    Prosecco, 2 parts Aperol, and 1 part soda.
-  - The Spritz Origin: Austrian soldiers found Italian wines too 
-    strong and would "spritzen" them with a dash of water to make 
-    them more palatable.
-  - Global Phenomenon: Once a regional specialty of the Veneto, the 
-    drink became a worldwide summer staple in the early 2000s 
-    following its acquisition by the Campari Group.
+  - The Barbieri brothers introduced Aperol in Padua in 1919.
+  - Aperol dates its version of the Spritz to the 1950s, building on an older northern Italian habit of lengthening wine with water.
+  - The modern 3-2-1 formula gives the proportions for Prosecco, Aperol and soda.
 ---
 cocktail: Japanese Slipper
+image: assets/images/japanese_slipper.jpeg
 
 ingredients:
   - name: Midori Liqueur
@@ -339,18 +319,735 @@ steps:
 
 notes: Ensure you use equal parts for the classic balanced flavor profile (1oz for everything is also fine). Lime can replace Lemmon.
 
+# History reference: https://www.diffordsguide.com/cocktails/recipe/1057/japanese-slipper
+# History reference: https://punchdrink.com/articles/japanese-slipper-midori-cocktail-well-worn-ready-to-rally-melbourne
 history: |
-  The Japanese Slipper was created in 1984 by Jean-Paul Bourguignon 
-  at Mietta's Restaurant in Melbourne, Australia. Despite its name, 
-  it is an Australian creation that highlights the bright green 
-  Japanese melon liqueur, Midori.
+  The bright green color comes from Midori. Lemon gives the sweet melon its
+  edge, Cointreau adds orange peel, and the cherry makes a sweet final bite.
 
   # Key Historical Points
-  - The Midori Connection: The drink was developed shortly after 
-    Midori’s international launch in the late 1970s, helping to 
-    popularize the liqueur in high-end cocktail bars.
-  - The Equal Parts Trio: Like the Negroni, its simplicity lies in 
-    its 1:1:1 ratio, making it an easy-to-remember modern classic.
-  - 80s Aesthetic: Its neon green color made it a visual icon of 
-    1980s cocktail culture, representing a move toward colorful, 
-    fruit-forward drinks.
+  - Jean-Paul Bourguignon created the drink at Mietta's in Melbourne in 1984.
+  - The Australian cocktail takes its Japanese connection from Midori. Equal pours of melon liqueur, orange liqueur and lemon made the recipe easy for other bars to adopt.
+---
+cocktail: Last Word
+image: assets/images/last_word.jpeg
+source_url: "https://iba-world.com/iba-cocktail/last-word/"
+
+ingredients:
+  - name: Gin
+    amount: 0.75
+    unit: oz
+    abv: 40
+  - name: Green Chartreuse
+    amount: 0.75
+    unit: oz
+    abv: 55
+  - name: Maraschino Liqueur
+    amount: 0.75
+    unit: oz
+    abv: 32
+  - name: Fresh Lime Juice
+    amount: 0.75
+    unit: oz
+    abv: 0
+
+base: gin
+process: shake
+glass: coupe
+
+steps:
+  - "Shake the four equal measures with ice until cold."
+  - "Strain into a chilled coupe."
+
+# History reference: https://www.diffordsguide.com/cocktails/recipe/1133/last-word
+# History reference: https://www.seattlemet.com/eat-and-drink/2014/12/zig-zag-the-last-word-an-oral-history-december-2014
+history: |
+  Green Chartreuse delivers the first herbal note, then maraschino adds
+  cherry and almond-like aromas. Lime pulls the equal-parts gin sour into a
+  crisp finish.
+
+  # Key Historical Points
+  - The Detroit Athletic Club listed it on a 1916 menu. Ted Saucier printed the recipe in Bottoms Up! in 1951.
+  - Murray Stenson brought it back to the bar at Seattle's Zig Zag Café in the early 2000s.
+---
+cocktail: Piña Colada
+image: assets/images/pina_colada.jpeg
+source_url: "https://iba-world.com/iba-cocktail/pina-colada/"
+
+ingredients:
+  - name: White Rum
+    amount: 1.67
+    unit: oz
+    abv: 40
+  - name: Coconut Cream
+    amount: 1
+    unit: oz
+    abv: 0
+  - name: Fresh Pineapple Juice
+    amount: 1.67
+    unit: oz
+    abv: 0
+
+base: rum
+process: blend
+glass: hurricane
+garnish: pineapple slice and cocktail cherry
+
+steps:
+  - "Blend the rum, coconut cream, and pineapple juice with ice until smooth."
+  - "Pour into a hurricane glass and add the pineapple and cherry."
+
+# History reference: https://www.caribehilton.com/history/
+# History reference: https://visitarpuertorico.com/blog/story-pina-colada-caribe-hilton/
+history: |
+  Cream of coconut gives the blended drink its silky texture. Pineapple
+  supplies the tart edge, and white rum stays light enough to let both come
+  through.
+
+  # Key Historical Points
+  - San Juan's Caribe Hilton credits Ramón Marrero with a 1954 creation. Barrachina, also in San Juan, claims its own version from 1963.
+  - Puerto Rico adopted the Piña Colada as its official drink in 1978, well after the competing dates.
+---
+cocktail: Bloody Mary
+image: assets/images/bloody_mary.jpeg
+source_url: "https://iba-world.com/iba-cocktail/bloody-mary/"
+
+ingredients:
+  - name: Vodka
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Tomato Juice
+    amount: 3
+    unit: oz
+    abv: 0
+  - name: Fresh Lemon Juice
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Worcestershire Sauce
+    amount: 2
+    unit: dashes
+  - name: Tabasco
+    amount: "to taste"
+  - name: Celery Salt
+    amount: "to taste"
+  - name: Black Pepper
+    amount: "to taste"
+
+base: vodka
+process: stir
+glass: rocks
+garnish: celery stalk or lemon wedge
+
+steps:
+  - "Lightly stir the ingredients with ice in a mixing glass."
+  - "Pour into a rocks glass and garnish."
+
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-258
+# History reference: https://www.diffordsguide.com/encyclopedia/496/cocktails/the-history-of-the-bloody-mary
+history: |
+  Tomato gives this drink body, Worcestershire adds savory depth, and lemon
+  keeps it bright. Celery salt, pepper and Tabasco give the finish a
+  measured bite.
+
+  # Key Historical Points
+  - Entertainer George Jessel is linked to early vodka-and-tomato versions. Bartender Fernand Petiot is often credited with developing the seasoned drink.
+  - At New York's St. Regis, the drink became associated with the name Red Snapper. The original inventor remains disputed.
+---
+cocktail: Manhattan
+image: assets/images/manhattan.jpeg
+source_url: "https://iba-world.com/iba-cocktail/manhattan/"
+
+ingredients:
+  - name: Rye Whiskey
+    amount: 1.67
+    unit: oz
+    abv: 45
+  - name: Sweet Red Vermouth
+    amount: 0.67
+    unit: oz
+    abv: 16
+  - name: Angostura Bitters
+    amount: 1
+    unit: dash
+
+base: whiskey
+process: stir
+glass: coupe
+garnish: cocktail cherry
+
+steps:
+  - "Stir the whiskey, vermouth, and bitters with ice until cold."
+  - "Strain into a chilled coupe and add the cherry."
+
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-359
+history: |
+  Rye gives a dry, peppery edge to the sweet vermouth. Angostura adds baking
+  spice, and stirring with ice softens the whiskey while keeping the drink
+  clear.
+
+  # Key Historical Points
+  - The drink emerged in New York in the late nineteenth century. A whiskey-and-vermouth cocktail was already being reported in 1882.
+  - Vermouth made it a departure from the older whiskey cocktail of spirit, sugar and bitters. The same structure later helped shape the Scotch-based Rob Roy.
+---
+cocktail: Martini at Midnight
+image: assets/images/martini_at_midnight.jpeg
+source_url: "https://a9effd958e0dc59aaf3b-80520a33cc33a15351bd958c9b8ecc55.ssl.cf2.rackcdn.com/October2019Seasons.pdf#page=11"
+
+ingredients:
+  - name: Vodka
+    amount: 3
+    unit: oz
+    abv: 40
+  - name: Blue Curaçao
+    amount: 0.5
+    unit: oz
+    abv: 25
+  - name: Grenadine
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Fresh Lime Juice
+    amount: 1
+    unit: oz
+    abv: 0
+
+base: vodka
+process: shake
+glass: martini
+garnish: blackberries on a skewer
+
+steps:
+  - "Shake the vodka, blue curaçao, grenadine, and lime juice with ice."
+  - "Strain into a Martini glass and garnish with blackberries."
+
+# History reference: https://www.hy-vee.com/corporate/our-company/seasons-magazine/all-issues-seasons/
+history: |
+  Cold vodka carries orange liqueur and sharp lime. Grenadine turns the blue
+  curaçao a dusky purple and adds sweetness, echoed by the blackberry
+  garnish.
+
+  # Key Historical Points
+  - Hy-Vee Seasons printed this Halloween drink in its October 2019 issue.
+  - The name points to the stemmed glass and midnight color. Its citrus-and-liqueur build puts it closer to a shaken sour than the classic gin-and-vermouth Martini.
+---
+cocktail: Spicy Margarita
+image: assets/images/spicy_margarita.jpeg
+source_url: "https://www.liquor.com/recipes/spicy-margarita/"
+
+ingredients:
+  - name: Lime Wedge
+    amount: 1
+  - name: Coarse Salt
+    amount: "as needed"
+  - name: Jalapeño
+    amount: 2
+    unit: slices
+  - name: Blanco Tequila
+    amount: 2
+    unit: oz
+    abv: 40
+  - name: Orange Liqueur
+    amount: 0.5
+    unit: oz
+    abv: 40
+  - name: Fresh Lime Juice
+    amount: 1
+    unit: oz
+    abv: 0
+  - name: Agave Syrup
+    amount: 0.5
+    unit: oz
+    abv: 0
+
+base: tequila
+process: shake
+glass: rocks
+garnish: salt rim and jalapeño slice
+
+steps:
+  - "Use the lime wedge to moisten the glass rim, then dip it in salt."
+  - "Press two seeded jalapeño slices in the shaker. Add the tequila, orange liqueur, lime juice, agave syrup, and ice, then shake."
+  - "Strain into the rimmed glass over fresh ice and add a jalapeño slice."
+
+# History reference: https://www.liquor.com/recipes/spicy-margarita/
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-360
+history: |
+  Fresh jalapeño adds a green aroma and a heat that builds after the first
+  sip. Lime cuts through agave syrup, while orange liqueur and a salt rim
+  hold the familiar Margarita profile.
+
+  # Key Historical Points
+  - The older tequila, orange liqueur and lime formula appears as the Picador in a 1937 London bar book.
+  - Liquor.com's modern variation adds muddled jalapeño and agave syrup. The printed recipe documents this particular version rather than the first spicy Margarita.
+---
+cocktail: Daiquiri
+image: assets/images/daiquiri.jpeg
+source_url: "https://iba-world.com/iba-cocktail/daiquiri/"
+
+ingredients:
+  - name: White Cuban Rum
+    amount: 2
+    unit: oz
+    abv: 40
+  - name: Fresh Lime Juice
+    amount: 0.67
+    unit: oz
+    abv: 0
+  - name: Superfine Sugar
+    amount: 2
+    unit: barspoons
+
+base: rum
+process: shake
+glass: coupe
+
+steps:
+  - "Stir the rum, lime juice, and sugar in the shaker until the sugar dissolves."
+  - "Shake with ice and strain into a chilled coupe."
+
+# History reference: https://www.historians.org/perspectives-article/the-imperial-daiquiri-a-brief-history-of-american-empire-in-one-cocktail-june-2023/
+# History reference: https://www.eater.com/drinks/2016/5/12/11327350/daiquiri-cocktail-recipe-rum-lime-cuban-drink
+history: |
+  White Cuban rum stays up front in this crisp sour. Fresh lime supplies all
+  the acidity, and dissolved sugar rounds it into a short, clean finish.
+
+  # Key Historical Points
+  - The drink takes its name from Daiquirí, near Santiago de Cuba. Its origin story is usually linked to American mining engineer Jennings Cox around the turn of the twentieth century.
+  - At Havana's El Floridita, bartender Constantino Ribalaigua developed and popularized variations, including frozen versions.
+---
+cocktail: Caipirinha
+image: assets/images/caipirinha.jpeg
+source_url: "https://iba-world.com/iba-cocktail/caipirinha/"
+
+ingredients:
+  - name: Cachaça
+    amount: 2
+    unit: oz
+    abv: 40
+  - name: Fresh Lime
+    amount: 1
+  - name: White Cane Sugar
+    amount: 4
+    unit: tsp
+
+process: muddle
+glass: rocks
+
+steps:
+  - "Cut the lime into small wedges and gently press them with the sugar in a large rocks glass."
+  - "Add cracked ice and pour in the cachaça. Stir to mix."
+
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-275
+# History reference: https://www.gov.br/agricultura/pt-br/assuntos/inspecao/produtos-vegetal/legislacao-programas-nacionais-e-seguranca-dos-alimentos-1/legislacao/compendios/Anexo_Instrucao_Normativa_140_2024_6Edicao.pdf#page=571
+history: |
+  Cachaça contributes grassy sugarcane flavor. Muddling the lime with sugar
+  releases juice and fragrant peel oils, giving the drink more bite than
+  lime juice alone.
+
+  # Key Historical Points
+  - Caipirinha is a diminutive of caipira, a Brazilian term for someone from the countryside. The drink's precise origin is debated.
+  - Brazilian regulations recognize the combination of cachaça, lime and sugar as a characteristic Brazilian drink.
+---
+cocktail: Vodka Basil Smash
+image: assets/images/vodka_basil_smash.jpeg
+source_url: "https://www.kitchenstories.com/de/rezepte/absolut-vodka-basil-smash"
+
+ingredients:
+  - name: Vodka
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Fresh Lemon Juice
+    amount: 0.67
+    unit: oz
+    abv: 0
+  - name: Simple Syrup
+    amount: 0.33
+    unit: oz
+    abv: 0
+  - name: Fresh Basil
+    amount: 15
+    unit: leaves
+
+base: vodka
+process: shake
+glass: rocks
+garnish: fresh basil leaves
+
+steps:
+  - "Lightly press the basil leaves in the shaker with the lemon juice."
+  - "Add vodka, syrup, and ice, then shake well."
+  - "Fine-strain over fresh ice and garnish with basil."
+
+# History reference: https://www.zeit.de/zeit-magazin/essen-trinken/2018-10/gin-basil-smash-cocktail-rezept-absacker
+# History reference: https://www.kitchenstories.com/de/rezepte/absolut-vodka-basil-smash
+history: |
+  Fresh basil gives the drink a peppery aroma and green color. Lemon and
+  syrup balance each other, and vodka leaves the basil clearly in front.
+
+  # Key Historical Points
+  - The vodka recipe is a riff on Jörg Meyer's Gin Basil Smash, which he served at Hamburg's Le Lion in 2008.
+  - Kitchen Stories documents this vodka adaptation. It keeps the herb, lemon and sugar combination that made the original recognizable.
+---
+cocktail: Absinthe Suissesse
+image: assets/images/absinthe_suissesse.jpeg
+source_url: "https://www.diffordsguide.com/cocktails/recipe/20321/absinthe-suissesse"
+
+ingredients:
+  - name: Absinthe
+    amount: 1.5
+    unit: oz
+    abv: 68
+  - name: White Crème de Menthe
+    amount: 0.5
+    unit: oz
+    abv: 24
+  - name: Rich Orgeat
+    amount: 0.33
+    unit: oz
+    abv: 0
+  - name: Orange Flower Water
+    amount: 0.08
+    unit: oz
+    abv: 0
+  - name: Pasteurized Egg White
+    amount: 1
+    unit: oz
+    abv: 0
+  - name: Whipping Cream
+    amount: 1
+    unit: oz
+    abv: 0
+
+process: reverse dry shake
+glass: rocks
+
+steps:
+  - "Shake the ingredients with ice, then strain the liquid back into the empty shaker."
+  - "Shake a second time without ice to build foam. Strain over crushed ice."
+
+# History reference: https://euvs-vintage-cocktail-books.cld.bz/1938-Famous-New-Orleans-Drinks-and-how-to-mix-em-3rd-printing-by-Stanley-Clisby-Arthur
+# History reference: https://www.diffordsguide.com/cocktails/recipe/20321/absinthe-suissesse
+history: |
+  Absinthe supplies anise and herbs, with a cooling note from white crème de
+  menthe. Orgeat and cream soften the finish, and egg white gives the pale
+  drink a thick foam.
+
+  # Key Historical Points
+  - Stanley Clisby Arthur included a Suissesse in his 1937 book on New Orleans drinks.
+  - The Suissesse became associated with New Orleans brunch. Versions vary in richness and texture, and this one uses cream and almond orgeat.
+---
+cocktail: Tequila Sunrise
+image: assets/images/tequila_sunrise.jpeg
+source_url: "https://iba-world.com/iba-cocktail/tequila-sunrise/"
+
+ingredients:
+  - name: Tequila
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Fresh Orange Juice
+    amount: 3
+    unit: oz
+    abv: 0
+  - name: Grenadine
+    amount: 0.5
+    unit: oz
+    abv: 0
+
+base: tequila
+process: build
+glass: highball
+garnish: orange slice and cocktail cherry
+
+steps:
+  - "Fill the highball with ice and add the tequila and orange juice."
+  - "Pour the grenadine in slowly so it settles at the bottom. Leave the layers undisturbed and garnish."
+
+# History reference: https://talesofthecocktail.org/tequila-sunrises-rock-n-roll-history/
+# History reference: https://www.latimes.com/california/story/2025-04-30/tequila-sunrise
+history: |
+  Orange juice makes a soft, bright base for the tequila. Grenadine is
+  denser than the juice, so it settles and leaves a red-to-orange gradient
+  that sweetens toward the bottom.
+
+  # Key Historical Points
+  - An older drink of the same name used lime, cassis and soda. The orange-and-grenadine version is associated with Bobby Lozoff at the Trident in Sausalito.
+  - The Rolling Stones' 1972 tour helped spread the drink's reputation, followed by the Eagles' song in 1973.
+---
+cocktail: Zombie
+image: assets/images/zombie.jpeg
+source_url: "https://iba-world.com/iba-cocktail/zombie/"
+
+ingredients:
+  - name: Dark Jamaican Rum
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Gold Puerto Rican Rum
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Demerara Rum
+    amount: 1
+    unit: oz
+  - name: Fresh Lime Juice
+    amount: 0.67
+    unit: oz
+    abv: 0
+  - name: Falernum
+    amount: 0.5
+    unit: oz
+  - name: Donn’s Mix
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Grenadine
+    amount: 0.17
+    unit: oz
+  - name: Angostura Bitters
+    amount: 1
+    unit: dash
+  - name: Pernod
+    amount: 6
+    unit: drops
+
+base: rum
+process: blend
+glass: tiki mug
+garnish: mint sprig
+
+steps:
+  - "Make Donn’s Mix with 0.33 oz yellow grapefruit juice and 0.17 oz cinnamon syrup."
+  - "Pulse all ingredients with 6 oz cracked ice by weight for a few seconds."
+  - "Pour the mix and ice into the mug and garnish with mint."
+
+# History reference: https://beachbumberry.com/recipe-zombie.html
+# History reference: https://iba-world.com/iba-cocktail/zombie/
+history: |
+  Lime and grapefruit cut through three rums, while falernum and cinnamon
+  add warmth. A dash of Pernod leaves a faint anise note beneath the fruit
+  and spice.
+
+  # Key Historical Points
+  - Donn Beach introduced the Zombie in Hollywood in the 1930s and kept the formula secret. Many bars published their own versions.
+  - Jeff “Beachbum” Berry used a bartender's notebook to reconstruct the 1934 formula, including the grapefruit-and-cinnamon Donn's Mix.
+---
+cocktail: Peking Cocktail
+image: assets/images/peking_cocktail.jpeg
+source_url: "https://www.scribd.com/document/669151633/Trader-Vic-s-Bartender-s-Guide"
+
+ingredients:
+  - name: Puerto Rican Rum
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Fresh Lemon Juice
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Grenadine
+    amount: 0.17
+    unit: oz
+  - name: Pernod or Herbsaint
+    amount: 1
+    unit: dash
+
+base: rum
+process: shake
+glass: coupe
+
+steps:
+  - "Shake the rum, lemon juice, grenadine, and anise spirit with ice."
+  - "Strain into a chilled coupe."
+
+# History reference: https://www.scribd.com/document/669151633/Trader-Vic-s-Bartender-s-Guide
+# History reference: https://cocktailvirgin.blogspot.com/2018/03/
+history: |
+  A short rum sour with fresh lemon and just enough grenadine to soften the
+  edge. The last dash of Pernod or Herbsaint gives it a dry anise finish.
+
+  # Key Historical Points
+  - Trader Vic's Bartender's Guide records the drink among its rum cocktails.
+  - The guide allows either Pernod or Herbsaint, keeping anise as the signature accent. Its name alone gives little evidence for a Chinese origin.
+---
+cocktail: Mai Tai
+image: assets/images/mai_tai.jpeg
+source_url: "https://iba-world.com/iba-cocktail/mai-tai/"
+
+ingredients:
+  - name: Amber Jamaican Rum
+    amount: 1
+    unit: oz
+    abv: 40
+  - name: Martinique Molasses Rhum
+    amount: 1
+    unit: oz
+    abv: 40
+  - name: Orange Curaçao
+    amount: 0.5
+    unit: oz
+    abv: 40
+  - name: Almond Orgeat
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Fresh Lime Juice
+    amount: 1
+    unit: oz
+    abv: 0
+  - name: Simple Syrup
+    amount: 0.25
+    unit: oz
+    abv: 0
+
+base: rum
+process: shake
+glass: rocks
+garnish: pineapple spear, mint, and lime peel
+
+steps:
+  - "Shake the rums, curaçao, orgeat, lime juice, and syrup with ice."
+  - "Pour into a rocks glass with ice. Finish with the pineapple, mint, and lime peel."
+
+# History reference: https://tradervicsrum.com/story/
+# History reference: https://tradervicsemeryville.com/cocktails-2/
+history: |
+  Lime and orange curaçao brighten the rum, while almond orgeat rounds out
+  the finish. The Jamaican and Martinique rums in this version provide the
+  depth.
+
+  # Key Historical Points
+  - Victor Bergeron dated his original Mai Tai to 1944 at Trader Vic's in Oakland.
+  - In his account, a Tahitian guest's exclamation gave the drink its name. Bergeron brought the drink to Hawaii in the 1950s, where fruitier versions later became common.
+---
+cocktail: Moscow Mule
+image: assets/images/moscow_mule.jpeg
+source_url: "https://iba-world.com/iba-cocktail/moscow-mule/"
+
+ingredients:
+  - name: Vodka
+    amount: 1.5
+    unit: oz
+    abv: 40
+  - name: Ginger Beer
+    amount: 4
+    unit: oz
+    abv: 0
+  - name: Fresh Lime Juice
+    amount: 0.33
+    unit: oz
+    abv: 0
+
+base: vodka
+process: build
+glass: highball
+garnish: lime slice
+
+steps:
+  - "Fill a highball or mule mug with ice and add the vodka, ginger beer, and lime juice."
+  - "Stir briefly to retain the fizz, then garnish with lime."
+
+# History reference: https://www.spiritsanddistilling.com/dictionary/acref-9780199311132-e-371
+# History reference: https://www.liquor.com/articles/behind-the-drink-the-moscow-mule/
+history: |
+  Cold, fizzy ginger beer does most of the work. Lime sharpens its peppery
+  bite, and vodka keeps the highball clean.
+
+  # Key Historical Points
+  - The usual origin story links Smirnoff promoter John Martin with Cock 'n Bull owner Jack Morgan in the early 1940s.
+  - The mixture promoted vodka and ginger beer to American drinkers. The copper mug became its signature presentation, although accounts differ on who supplied it.
+---
+cocktail: Midori Sour
+image: assets/images/midori_sour.jpeg
+source_url: "https://www.liquor.com/recipes/midori-sour/"
+
+ingredients:
+  - name: Midori Melon Liqueur
+    amount: 1
+    unit: oz
+    abv: 20
+  - name: Vodka
+    amount: 1
+    unit: oz
+    abv: 40
+  - name: Fresh Lemon Juice
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Fresh Lime Juice
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Club Soda
+    amount: "to top"
+
+base: vodka
+process: build
+glass: collins
+garnish: lemon wheel
+
+steps:
+  - "Add Midori, vodka, and the two juices to an ice-filled Collins glass."
+  - "Top with club soda, stir briefly, and add a lemon wheel."
+
+# History reference: https://www.liquor.com/recipes/midori-sour/
+# History reference: https://www.midori-world.com/product/
+history: |
+  Midori brings sweet melon and the electric green color. Fresh lemon and
+  lime lift the sweetness, and soda gives this vodka-spiked version a
+  lighter finish.
+
+  # Key Historical Points
+  - The Japanese melon liqueur made its US debut in 1978, at New York's Studio 54.
+  - The sour helped make Midori a familiar ingredient in American bars. This version uses fresh citrus and soda where many bar versions use sour mix.
+---
+cocktail: Cantarito
+image: assets/images/cantarito.jpeg
+source_url: "https://www.diffordsguide.com/cocktails/recipe/3074/cantaritos"
+
+ingredients:
+  - name: Reposado Tequila
+    amount: 2
+    unit: oz
+    abv: 40
+  - name: Fresh Orange Juice
+    amount: 1.5
+    unit: oz
+    abv: 0
+  - name: Fresh Pink Grapefruit Juice
+    amount: 0.75
+    unit: oz
+    abv: 0
+  - name: Fresh Lime Juice
+    amount: 0.5
+    unit: oz
+    abv: 0
+  - name: Sea Salt
+    amount: 1
+    unit: pinch
+  - name: Pink Grapefruit Soda
+    amount: 2
+    unit: oz
+    abv: 0
+
+base: tequila
+process: build
+glass: collins
+garnish: lime wedge
+
+steps:
+  - "Fill a clay cantarito or Collins glass with ice."
+  - "Add the tequila, juices, salt, and soda. Stir briefly and serve with a lime wedge."
+
+# History reference: https://www.diffordsguide.com/cocktails/recipe/3074/cantaritos
+history: |
+  Orange and grapefruit give this highball a juicy middle, while lime and
+  sea salt bring it into focus. Reposado tequila adds a soft oak note
+  underneath the grapefruit fizz.
+
+  # Key Historical Points
+  - The drink is associated with Jalisco. Its name comes from the small clay vessel in which it is traditionally served.
+  - It shares a base of tequila and grapefruit soda with the Paloma, then adds a broader mix of freshly squeezed citrus.
