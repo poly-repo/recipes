@@ -87,7 +87,6 @@ history: |
   - Modern Popularity: While it peaked in the 90s, it has seen a massive global resurgence in the 2020s, becoming a staple on modern cocktail menus.
 ---
 cocktail: Barbados Surprise (Simple)
-image: assets/images/barbados_surprise_simple.jpg
 
 ingredients:
   - name: Rum
@@ -129,7 +128,6 @@ history: |
   a beach sunset (or sunrise).
 ---
 cocktail: Paloma
-image: assets/images/paloma.jpg
 
 ingredients:
   - name: Tequila Blanco
@@ -174,7 +172,6 @@ history: |
     and agave nectar.
 ---
 cocktail: Mojito
-image: assets/images/mojito.jpg
 
 ingredients:
   - name: White Rum
@@ -224,7 +221,6 @@ history: |
     pop culture and James Bond films.
 ---
 cocktail: Negroni
-image: assets/images/negroni.jpg
 
 ingredients:
   - name: Gin
@@ -270,7 +266,6 @@ history: |
     drink called Antico Negroni 1919.
 ---
 cocktail: Aperol Spritz
-image: assets/images/aperol_spritz.jpg
 
 ingredients:
   - name: Prosecco
@@ -318,7 +313,6 @@ history: |
     following its acquisition by the Campari Group.
 ---
 cocktail: Japanese Slipper
-image: assets/images/japanese_slipper.jpg
 
 ingredients:
   - name: Midori Liqueur
